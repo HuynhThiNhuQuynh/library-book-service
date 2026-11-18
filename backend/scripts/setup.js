@@ -1,0 +1,27 @@
+import { createInterface } from 'node:readline/promises';
+import { Writable } from 'node:stream';
+import { randomBytes } from 'node:crypto';
+import { readFile,writeFile } from 'node:fs/promises';
+import { parse } from 'dotenv';
+
+let existing={};
+try { existing=parse(await readFile('.env','utf8')); } catch(err) { if(err.code!=='ENOENT') throw err; }
+const rl=createInterface({input:process.stdin,output:process.stdout});
+async function ask(label,key,fallback) { const value=(await rl.question(`${label} [${existing[key] || fallback}]: `)).trim();return value || existing[key] || fallback; }
+console.log('Nhập thông tin ở pgAdmin → chuột phải server → Properties → Connection. Không thay đổi CSDL.');
+const host=await ask('Host','DB_HOST','localhost'),port=await ask('Port','DB_PORT','5432'),database=await ask('Database','DB_NAME','BookDB'),user=await ask('Username','DB_USER','postgres');
+rl.close();
+process.stdout.write('Mật khẩu PostgreSQL (ẩn khi nhập, Enter để giữ mật khẩu đã lưu): ');
+const silentOutput=new Writable({write(chunk,encoding,callback){callback();}});
+const secretRl=createInterface({input:process.stdin,output:silentOutput,terminal:process.stdin.isTTY});
+const password=await secretRl.question('');
+secretRl.close();process.stdout.write('\n');
+const values={NODE_ENV:'development',HOST:'127.0.0.1',PORT:'3002',DB_HOST:host,DB_PORT:port,DB_NAME:database,DB_USER:user,DB_PASSWORD:password || existing.DB_PASSWORD || '',DB_SSL:'false',
+  JWT_ISSUER:existing.JWT_ISSUER || 'library-user-service',JWT_AUDIENCE:existing.JWT_AUDIENCE || 'library-services',
+  JWT_SECRET:existing.JWT_SECRET || randomBytes(48).toString('hex'),INTERNAL_SERVICE_TOKEN:existing.INTERNAL_SERVICE_TOKEN || randomBytes(48).toString('hex'),
+  CORS_ORIGINS:existing.CORS_ORIGINS || 'http://localhost:5173,http://localhost:3000'};
+// Single quoted dotenv values preserve # and backslashes in passwords.
+for(const value of Object.values(values)) if(/[\r\n']/.test(value)) throw new Error('Giá trị chứa dấu nháy đơn hoặc xuống dòng: hãy cấu hình .env trực tiếp.');
+await writeFile('.env',Object.entries(values).map(([key,value])=>`${key}='${value}'`).join('\n')+'\n',{mode:0o600});
+console.log('Đã lưu .env (được .gitignore bỏ qua). Tiếp theo: npm run db:check, npm run dev.');
+console.log('JWT hiện dùng để test local; khi tích hợp hãy thay cấu hình cho khớp User Service.');
