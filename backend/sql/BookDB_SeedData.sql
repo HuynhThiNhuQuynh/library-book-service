@@ -1,9 +1,13 @@
 -- =====================================================================
 -- HỆ THỐNG QUẢN LÝ THƯ VIỆN SÁCH - MICROSERVICES ARCHITECTURE
--- THÀNH VIÊN 2: BOOK CATALOG SERVICE (BookDB)
+-- THÀNH VIÊN 2: BOOK CATALOG & E-READING SERVICE (BookDB)
 -- HỆ QUẢN TRỊ CƠ SỞ DỮ LIỆU: PostgreSQL (version 12+)
 -- MỤC ĐÍCH: NẠP DỮ LIỆU MẪU (SEED DATA)
 -- =====================================================================
+
+BEGIN;
+SET LOCAL TIME ZONE 'UTC';
+-- Nạp một lần sau BookDB.sql vào CSDL mới. Metadata Ebook là mẫu; không kèm PDF thật.
 
 -- 1. Thêm Tác giả mẫu (3 tác giả)
 INSERT INTO Authors (Id, Name, Bio) VALUES
@@ -63,10 +67,71 @@ INSERT INTO Reviews (BookId, UserId, Rating, Comment, IsHidden) VALUES
 (2, 3, 5, 'Nội dung giải thích rất rõ về cách chia service và Database per service.', FALSE),
 (4, 3, 4, 'Truyện xúc động, đọc xong nhiều hoài niệm tuổi học trò.', FALSE);
 
--- 7. Thêm Nhật ký biến động kho mẫu (Khởi tạo số lượng sách ban đầu bởi Thủ thư UserId = 2)
-INSERT INTO InventoryLogs (BookId, ChangeQuantity, PreviousAvailable, NewAvailable, TransactionType, ReferenceId, Note) VALUES
-(1, 10, 0, 10, 'INITIAL', 2, 'Nhập sách ban đầu cho thư viện'),
-(2, 8, 0, 8, 'INITIAL', 2, 'Nhập sách ban đầu cho thư viện');
+-- 7. Giá thuê/cọc gốc của bản giấy; không phụ thuộc có Ebook.
+UPDATE Books SET RentalPrice = CASE Id
+    WHEN 1 THEN 10000 WHEN 2 THEN 15000 WHEN 3 THEN 12000 WHEN 4 THEN 8000
+    WHEN 5 THEN 9000 WHEN 6 THEN 7000 WHEN 7 THEN 14000 WHEN 8 THEN 10000
+    WHEN 9 THEN 12000 WHEN 10 THEN 6000 END,
+    DepositPrice = CASE Id
+    WHEN 1 THEN 120000 WHEN 2 THEN 150000 WHEN 3 THEN 130000 WHEN 4 THEN 90000
+    WHEN 5 THEN 100000 WHEN 6 THEN 80000 WHEN 7 THEN 150000 WHEN 8 THEN 100000
+    WHEN 9 THEN 140000 WHEN 10 THEN 60000 END;
 
-SELECT setval(pg_get_serial_sequence('Reviews', 'id'), (SELECT MAX(Id) FROM Reviews));
-SELECT setval(pg_get_serial_sequence('InventoryLogs', 'id'), (SELECT MAX(Id) FROM InventoryLogs));
+-- Tất cả 10 đầu sách đều có bản giấy; ghi đủ log INITIAL để đối soát kho.
+INSERT INTO InventoryLogs (BookId,ChangeQuantity,PreviousAvailable,NewAvailable,TransactionType,ReferenceId,Note,CreatedAt)
+SELECT Id,TotalQuantity,0,TotalQuantity,'INITIAL',2,'Nhập sách ban đầu cho thư viện','2026-12-01T00:00:00Z'::timestamptz
+FROM Books ORDER BY Id;
+
+-- 8. Chỉ 3/10 đầu sách có Ebook. StorageKey dưới đây là metadata mẫu,
+-- phải upload PDF thật trước khi bật chức năng cấp nội dung.
+INSERT INTO EbookFiles (Id,BookId,StorageKey,FileName,ContentType,FileSizeBytes,TotalPages,AccessLevel,FileVersion,UploadedBy,CreatedAt) VALUES
+(1,1,'seed/ebooks/csharp-v1.pdf','csharp-v1.pdf','application/pdf',2048000,450,'VIP',1,2,'2026-12-01T01:00:00Z'),
+(2,2,'seed/ebooks/microservices-v1.pdf','microservices-v1.pdf','application/pdf',3072000,520,'FREE',1,2,'2026-12-01T01:00:00Z'),
+(3,4,'seed/ebooks/matbiec-v1.pdf','matbiec-v1.pdf','application/pdf',1024000,300,'VIP',1,2,'2026-12-01T01:00:00Z');
+
+-- 9. Tiến độ gần nhất. FREE ở Ebook VIP chỉ đọc trong 10% cấu hình mẫu;
+-- quyền thực tế vẫn phải lấy User/Admin, không suy ra từ dữ liệu seed.
+INSERT INTO ReadingProgress (UserId,EbookFileId,FileVersion,CurrentPage,MaxPageRead,FirstReadAt,LastReadAt) VALUES
+(3,1,1,20,25,'2026-12-02T02:00:00Z','2026-12-03T02:00:00Z'),
+(3,2,1,60,60,'2026-12-02T03:00:00Z','2026-12-02T03:15:00Z'),
+(4,1,1,100,100,'2026-12-02T04:00:00Z','2026-12-02T04:20:00Z'),
+(4,3,1,80,80,'2026-12-03T05:00:00Z','2026-12-03T05:20:00Z');
+
+-- 10. Độc giả 3 mở sách 1 hai phiên: 2 lượt đọc nhưng chỉ 1 độc giả.
+INSERT INTO ReadingSessions (SessionId,UserId,BookId,EbookFileId,FileVersion,StartedAt,EffectiveTier) VALUES
+('00000000-0000-4000-8000-000000000001',3,1,1,1,'2026-12-02T02:00:00Z','FREE'),
+('00000000-0000-4000-8000-000000000002',3,1,1,1,'2026-12-03T02:00:00Z','FREE'),
+('00000000-0000-4000-8000-000000000003',3,2,2,1,'2026-12-02T03:00:00Z','FREE'),
+('00000000-0000-4000-8000-000000000004',4,1,1,1,'2026-12-02T04:00:00Z','VIP'),
+('00000000-0000-4000-8000-000000000005',4,4,3,1,'2026-12-03T05:00:00Z','VIP');
+
+-- 11. Các ví dụ giữ kho. UserId/BorrowTicketId là mã logic mẫu, không tạo
+-- User, phiếu hoặc ví trong BookDB. ExpiresAt=NULL: không tự hết hạn khi chưa chốt policy.
+INSERT INTO StockReservations (Id,RequestId,RequestFingerprint,UserId,BorrowTicketId,Status,ExpiresAt,CreatedAt,CommittedAt,ReleasedAt,ReleaseReason) VALUES
+(1,'seed-held-001','cc6f8a41996b8d93ab07c34632d91fde84ed1bba779e5f2ea0e3db979c3d9ceb',3,NULL,'HELD',NULL,'2026-12-02T01:00:00Z',NULL,NULL,NULL),
+(2,'seed-committed-001','a52b5b3f21bbf93a4381fdb45cf6cfb3225015df90109a76418d3f030fbbf4b0',3,7001,'COMMITTED',NULL,'2026-12-02T01:00:00Z','2026-12-02T02:00:00Z',NULL,NULL),
+(3,'seed-released-001','2fc373ae8faf9e0f7daf57065bf37cafe9a864b7db307d1d13c66a606b9a5262',4,NULL,'RELEASED',NULL,'2026-12-02T01:00:00Z',NULL,'2026-12-02T03:00:00Z','Borrow hủy yêu cầu mẫu'),
+(4,'seed-expired-001','2fc373ae8faf9e0f7daf57065bf37cafe9a864b7db307d1d13c66a606b9a5262',4,NULL,'EXPIRED','2026-12-02T04:00:00Z','2026-12-02T01:00:00Z',NULL,'2026-12-02T04:00:00Z','Hết hạn giữ mẫu');
+INSERT INTO StockReservationItems (ReservationId,BookId,Quantity,RentalPriceSnapshot,DepositPriceSnapshot)
+SELECT seed.ReservationId,seed.BookId,1,b.RentalPrice,b.DepositPrice
+FROM (VALUES (1,8),(2,9),(3,10),(4,10)) AS seed(ReservationId,BookId)
+JOIN Books b ON b.Id=seed.BookId;
+
+-- HELD sách 8 giữ 1 bản, không giảm AvailableQuantity.
+UPDATE Books SET ReservedQuantity=1,Version=Version+1,UpdatedAt='2026-12-02T01:00:00Z' WHERE Id=8;
+-- COMMITTED sách 9 đã xuất 1 bản; giá snapshot nằm ở items, tiền do Borrow/User quản lý.
+INSERT INTO InventoryLogs (BookId,ChangeQuantity,PreviousAvailable,NewAvailable,TransactionType,ReferenceId,Note,CreatedAt)
+SELECT Id,-1,AvailableQuantity,AvailableQuantity-1,'BORROW',7001,'Xuất kho theo reservation mẫu 2','2026-12-02T02:00:00Z'::timestamptz
+FROM Books WHERE Id=9;
+UPDATE Books SET AvailableQuantity=AvailableQuantity-1,Version=Version+1,UpdatedAt='2026-12-02T02:00:00Z' WHERE Id=9;
+
+-- Đồng bộ tất cả identity; cả bảng rỗng cũng bắt đầu đúng ở 1.
+DO $$
+DECLARE table_name text; maximum_id bigint;
+BEGIN
+    FOREACH table_name IN ARRAY ARRAY['authors','categories','publishers','books','reviews','inventorylogs','ebookfiles','readingprogress','stockreservations','stockreservationitems','readingsessions'] LOOP
+        EXECUTE format('SELECT MAX(id) FROM %I',table_name) INTO maximum_id;
+        PERFORM setval(pg_get_serial_sequence(table_name,'id'),COALESCE(maximum_id,1),maximum_id IS NOT NULL);
+    END LOOP;
+END $$;
+COMMIT;

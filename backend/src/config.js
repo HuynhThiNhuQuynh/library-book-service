@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import path from 'node:path';
 
 export function readConfig(env = process.env) {
   return {
@@ -13,7 +14,13 @@ export function readConfig(env = process.env) {
       max: 10, connectionTimeoutMillis: 5000, statement_timeout: 10000,
     },
     jwt: { secret: env.JWT_SECRET || '', issuer: env.JWT_ISSUER || 'library-user-service', audience: env.JWT_AUDIENCE || 'library-services' },
-    internalToken: env.INTERNAL_SERVICE_TOKEN || '',
+    internalToken: env.INTERNAL_API_KEY || env.INTERNAL_SERVICE_TOKEN || '',
+    userServiceUrl:env.USER_SERVICE_URL || '',adminServiceUrl:env.ADMIN_SERVICE_URL || '',
+    userServiceKey:env.USER_SERVICE_API_KEY || env.INTERNAL_API_KEY || env.INTERNAL_SERVICE_TOKEN || '',
+    adminServiceKey:env.ADMIN_SERVICE_API_KEY || env.INTERNAL_API_KEY || env.INTERNAL_SERVICE_TOKEN || '',
+    serviceTimeoutMs:Number(env.SERVICE_TIMEOUT_MS || 5000),
+    ebookStorageDir:path.resolve(env.EBOOK_STORAGE_DIR || 'storage/ebooks'),
+    reservationTtlSeconds:Number(env.RESERVATION_TTL_SECONDS || 0),
     corsOrigins: (env.CORS_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean),
   };
 }

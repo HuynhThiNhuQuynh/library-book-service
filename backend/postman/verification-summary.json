@@ -1,0 +1,12 @@
+{
+  "testedAt": "21:58:29 14/12/2026",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "uniqueBookApis": 34,
+  "requests": 147,
+  "assertions": 362,
+  "failedRequests": 0,
+  "failedAssertions": 0,
+  "failures": 0,
+  "mode": "isolated PostgreSQL + real Book backend + local User/Admin mocks",
+  "liveBookDBModified": false
+}

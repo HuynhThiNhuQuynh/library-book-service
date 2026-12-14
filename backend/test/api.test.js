@@ -4,19 +4,47 @@ import request from 'supertest';
 import jwt from 'jsonwebtoken';
 import {createApp} from '../src/app.js';
 import {startTestPostgres} from './postgres-helper.js';
+import {readConfig} from '../src/config.js';
+import {PDFDocument} from 'pdf-lib';
+import {randomUUID} from 'node:crypto';
+import {mkdtemp,rm,readdir,readFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import http from 'node:http';
+import {stockService} from '../src/services/stock.js';
 
 const config={nodeEnv:'test',corsOrigins:[],jwt:{secret:'isolated-test-jwt-secret-0123456789abcdef',issuer:'test-user-service',audience:'test-services'},internalToken:'isolated-test-internal-service-token-12345'};
-let db,app,staff,reader,admin;
+let db,app,staff,reader,admin,upstream,storage;
+let policy=10,userUnavailable=false,adminUnavailable=false,adminCalls=0;
+const users=new Map([[3,{status:'ACTIVE',membershipTier:'FREE',vipExpiredAt:null}],[4,{status:'ACTIVE',membershipTier:'VIP',vipExpiredAt:'2099-01-01T00:00:00Z'}]]);
 const sign=(role,extra={})=>jwt.sign({role,status:'ACTIVE',...extra},config.jwt.secret,{issuer:config.jwt.issuer,audience:config.jwt.audience,subject:role==='READER'?'3':role==='ADMIN'?'1':'2',expiresIn:'1h'});
 const authorized=(method,url,token=staff)=>request(app)[method](url).set('Authorization',`Bearer ${token}`);
-const internal=(url)=>request(app).patch(url).set('X-Internal-Service-Token',config.internalToken);
-before(async()=>{db=await startTestPostgres();app=createApp({pool:db.pool,config});staff=sign('LIBRARIAN');reader=sign('READER');admin=sign('ADMIN');}, {timeout:90000});
-after(async()=>{if(db) await db.stop();});
+const internal=(url,method='patch')=>request(app)[method](url).set('X-Internal-Api-Key',config.internalToken);
+const reserve=async(items,requestId=randomUUID(),userId=3)=>internal('/api/books/reserve-stock','post').send({requestId,userId,items});
+const bookVersion=async id=>Number((await db.pool.query('SELECT version FROM books WHERE id=$1',[id])).rows[0].version);
+before(async()=>{
+  db=await startTestPostgres();storage=await mkdtemp(path.join(tmpdir(),'libhub-ebooks-test-'));config.ebookStorageDir=storage;
+  upstream=http.createServer((req,res)=>{
+    res.setHeader('Content-Type','application/json');
+    if(req.headers['x-internal-api-key']!==config.internalToken){res.writeHead(401);return res.end('{}');}
+    const match=/^\/api\/v1\/internal\/users\/(\d+)$/.exec(req.url);
+    if(match){const id=Number(match[1]);if(userUnavailable){res.writeHead(503);return res.end('{}');}return res.end(JSON.stringify({success:true,data:{id,...users.get(id)}}));}
+    if(req.url==='/api/v1/admin/packages/FREE'){adminCalls++;if(adminUnavailable){res.writeHead(503);return res.end('{}');}return res.end(JSON.stringify({success:true,data:{membershipTier:'FREE',freeEbookPreviewPercent:policy}}));}
+    res.writeHead(404);res.end('{}');
+  });
+  await new Promise(resolve=>upstream.listen(0,'127.0.0.1',resolve));
+  config.userServiceUrl=config.adminServiceUrl=`http://127.0.0.1:${upstream.address().port}`;
+  app=createApp({pool:db.pool,config});staff=sign('LIBRARIAN');reader=sign('READER');admin=sign('ADMIN');
+},{timeout:90000});
+after(async()=>{if(upstream)await new Promise(resolve=>upstream.close(resolve));if(db)await db.stop();if(storage&&path.dirname(storage)===tmpdir()&&path.basename(storage).startsWith('libhub-ebooks-test-'))await rm(storage,{recursive:true,force:true});});
 
 test('Health, Swagger and both API prefixes work with seeded PostgreSQL',async()=>{
   await request(app).get('/health').expect(200);
   const docs=await request(app).get('/openapi.json').expect(200);
-  assert.equal(Object.values(docs.body.paths).reduce((n,p)=>n+Object.keys(p).length,0),24);
+  assert.equal(Object.values(docs.body.paths).reduce((n,p)=>n+Object.keys(p).length,0),34);
+  assert.ok(docs.body.paths['/internal/stats/books']);
+  assert.equal(docs.body.paths['/books/statistics'],undefined);
+  assert.equal(docs.body.components.securitySchemes.InternalApiKey.name,'X-Internal-Api-Key');
   await request(app).get('/docs/').expect(200);
   const result=await request(app).get('/api/books').expect(200);
   assert.equal(result.body.pagination.total,10);
@@ -42,11 +70,34 @@ test('Authentication: role checks, bad/expired JWT and internal-only stock',asyn
   await authorized('post','/api/books','invalid').send({}).expect(401);
   const expired=jwt.sign({role:'LIBRARIAN',sub:'2',exp:1},config.jwt.secret,{issuer:config.jwt.issuer,audience:config.jwt.audience});
   await authorized('post','/api/books',expired).send({}).expect(401);
-  await authorized('patch','/api/books/1/stock').send({changeQuantity:-1,referenceId:1,transactionType:'BORROW'}).expect(401);
+  await authorized('patch','/api/books/stock').send({}).expect(401);
   await request(app).get('/api/books/statistics').expect(401);
   await authorized('get','/api/books/statistics',reader).expect(403);
   await authorized('get','/api/books/statistics',admin).expect(200);
   await request(app).get('/api/books/statistics').set('X-Internal-Service-Token',config.internalToken).expect(200);
+});
+test('Canonical Admin stats path and API key work without breaking legacy callers',async()=>{
+  const url='/api/v1/internal/stats/books';
+  await request(app).get(url).expect(401);
+  await request(app).get(url).set('X-Internal-Api-Key','incorrect').expect(401);
+  await authorized('get',url,reader).expect(403);
+  await authorized('get',url,admin).expect(200);
+  const stats=await request(app).get(url).set('X-Internal-Api-Key',config.internalToken).expect(200);
+  assert.equal(stats.body.success,true);
+  assert.equal(stats.body.data.totalTitles,10);
+  assert.equal(stats.body.data.availableCopies+stats.body.data.borrowedCopies,stats.body.data.totalCopies);
+  const legacy=await request(app).get('/api/books/statistics').set('X-Internal-Service-Token',config.internalToken).expect(200);
+  assert.deepEqual(stats.body.data,legacy.body.data);
+  await request(app).get(url).set('X-Internal-Api-Key','incorrect').set('X-Internal-Service-Token',config.internalToken).expect(401);
+  const held=await reserve([{bookId:1,quantity:1,version:await bookVersion(1)}]);assert.equal(held.status,200);
+  const stock={referenceId:91001,transactionType:'BORROW',reservationId:held.body.data.reservationId,items:[{bookId:1,quantity:1}]};
+  await internal('/api/books/stock').send(stock).expect(200);
+  const {reservationId,...returned}=stock;
+  await internal('/api/books/stock').send({...returned,transactionType:'RETURN'}).expect(200);
+});
+test('Internal API key configuration prefers the agreed name with legacy fallback',()=>{
+  assert.equal(readConfig({INTERNAL_API_KEY:'new-key',INTERNAL_SERVICE_TOKEN:'old-key'}).internalToken,'new-key');
+  assert.equal(readConfig({INTERNAL_SERVICE_TOKEN:'old-key'}).internalToken,'old-key');
 });
 test('All 12 catalog endpoints: create, update, list, duplicate, restricted delete and delete',async()=>{
   const records=[['categories',{name:'Test category',description:'description'}],['authors',{name:'Test author',bio:'bio'}],['publishers',{name:'Test publisher',address:'address',phoneNumber:'123',email:'test@example.com',website:'https://example.com'}]];
@@ -105,17 +156,21 @@ test('Review upsert, moderation, hidden aggregates and path scope',async()=>{
 test('Atomic concurrent borrowing, idempotent retries, returns and soft delete',async()=>{
   const input={title:'Concurrency book',isbn:'TEST-CONCURRENCY',categoryId:1,publisherId:1,authorIds:[1],initialQuantity:1};
   const id=(await authorized('post','/api/books').send(input).expect(201)).body.data.id;
-  const operations=await Promise.all([1001,1002].map(referenceId=>internal(`/api/books/${id}/stock`).send({changeQuantity:-1,referenceId,transactionType:'BORROW'})));
-  assert.deepEqual(operations.map(x=>x.status).sort(),[200,400]);
-  const winner=operations.findIndex(x=>x.status===200)+1001;
-  const retry=await internal(`/api/books/${id}/stock`).send({changeQuantity:-1,referenceId:winner,transactionType:'BORROW'}).expect(200);
-  assert.equal(retry.body.data.newAvailableQuantity,0);
-  await internal(`/api/books/${id}/stock`).send({changeQuantity:-2,referenceId:winner,transactionType:'BORROW'}).expect(409);
-  await authorized('delete',`/api/books/${id}`).expect(400);
-  await internal(`/api/books/${id}/stock`).send({changeQuantity:2,referenceId:winner,transactionType:'RETURN'}).expect(400);
-  await internal(`/api/books/${id}/stock`).send({changeQuantity:-1,referenceId:winner,transactionType:'RETURN'}).expect(400);
-  await internal(`/api/books/${id}/stock`).send({changeQuantity:1,referenceId:winner,transactionType:'RETURN'}).expect(200);
-  await internal(`/api/books/${id}/stock`).send({changeQuantity:1,referenceId:winner,transactionType:'RETURN'}).expect(200);
+  const operations=await Promise.all([1001,1002].map(n=>reserve([{bookId:id,quantity:1,version:1}],`concurrency-${n}`)));
+  assert.deepEqual(operations.map(x=>x.status).sort(),[200,409]);
+  const winner=operations.find(x=>x.status===200).body.data.reservationId;
+  await authorized('delete',`/api/books/${id}`).expect(409);
+  const body={referenceId:1001,transactionType:'BORROW',reservationId:winner,items:[{bookId:id,quantity:1}]};
+  const borrowed=await internal('/api/books/stock').send(body).expect(200);
+  const retry=await internal('/api/books/stock').send(body).expect(200);
+  assert.deepEqual(retry.body,borrowed.body);
+  await internal('/api/books/stock').send({...body,items:[{bookId:id,quantity:2}]}).expect(409);
+  await authorized('delete',`/api/books/${id}`).expect(409);
+  const returned={referenceId:1001,transactionType:'RETURN',items:[{bookId:id,quantity:1}]};
+  await internal('/api/books/stock').send({...returned,items:[{bookId:id,quantity:2}]}).expect(409);
+  await internal('/api/books/stock').send({...returned,items:[{bookId:id,quantity:-1}]}).expect(400);
+  const done=await internal('/api/books/stock').send(returned).expect(200);
+  assert.deepEqual((await internal('/api/books/stock').send(returned).expect(200)).body,done.body);
   const logs=await authorized('get',`/api/books/${id}/inventory-logs`).expect(200);
   assert.equal(logs.body.pagination.total,3);
   await authorized('delete',`/api/books/${id}`).expect(200);
@@ -127,4 +182,189 @@ test('A failed inventory log rolls the stock change back',async()=>{
   try { await authorized('post','/api/books/2/restock').send({addedQuantity:4}).expect(500); }
   finally { await db.pool.query('DROP TRIGGER test_log_failure ON inventorylogs');await db.pool.query('DROP FUNCTION test_reject_log()'); }
   assert.deepEqual((await db.pool.query('SELECT availablequantity,totalquantity FROM books WHERE id=2')).rows[0],before);
+});
+
+test('Expanded BookDB schema and seed support optional Ebooks, reservations and read statistics',async()=>{
+  const tables=(await db.pool.query("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' ORDER BY table_name")).rows.map(r=>r.table_name);
+  assert.deepEqual(tables,['authors','bookauthors','books','categories','ebookfiles','inventorylogs','publishers','readingprogress','readingsessions','reviews','stockreservationitems','stockreservations']);
+  const columns=(await db.pool.query("SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='books'")).rows.map(r=>r.column_name);
+  assert.equal(columns.length,20);
+  for(const name of ['reservedquantity','version','rentalprice','depositprice']) assert.ok(columns.includes(name));
+  for(const name of ['hasphysicalcopy','hasebook','readcount','availabletoborrow']) assert.ok(!columns.includes(name));
+  assert.equal((await db.pool.query("SELECT count(*)::int AS n FROM pg_constraint WHERE contype='f' AND connamespace='public'::regnamespace")).rows[0].n,12);
+  const stats=(await db.pool.query(`SELECT count(*)::int AS reads,count(DISTINCT userid)::int AS readers,
+    count(*) FILTER (WHERE effectivetier='FREE')::int AS free,
+    count(*) FILTER (WHERE effectivetier='VIP')::int AS vip FROM readingsessions WHERE bookid=1`)).rows[0];
+  assert.deepEqual(stats,{reads:3,readers:2,free:2,vip:1});
+  const held=(await db.pool.query(`SELECT b.id FROM books b LEFT JOIN (
+    SELECT i.bookid,sum(i.quantity) AS held FROM stockreservationitems i JOIN stockreservations r ON r.id=i.reservationid
+    WHERE r.status='HELD' GROUP BY i.bookid) q ON q.bookid=b.id WHERE b.reservedquantity<>COALESCE(q.held,0)`)).rows;
+  assert.deepEqual(held,[]);
+});
+
+test('New SQL constraints reject invalid data and removing an Ebook preserves read counts',async()=>{
+  const client=await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+    const reject=async(sql,code)=>{
+      await client.query('SAVEPOINT invalid_data');
+      await assert.rejects(client.query(sql),error=>[].concat(code).includes(error.code));
+      await client.query('ROLLBACK TO SAVEPOINT invalid_data');
+    };
+    for(const sql of [
+      'UPDATE books SET reservedquantity=availablequantity+1 WHERE id=1',
+      'UPDATE books SET rentalprice=-1 WHERE id=1',
+      'UPDATE books SET depositprice=-1 WHERE id=1',
+      'UPDATE books SET version=0 WHERE id=1',
+      "UPDATE books SET status='INVALID' WHERE id=1",
+      'UPDATE ebookfiles SET filesizebytes=52428801 WHERE id=1',
+      "UPDATE ebookfiles SET accesslevel='INVALID' WHERE id=1",
+      'UPDATE readingprogress SET maxpageread=currentpage-1 WHERE id=1',
+      "UPDATE readingsessions SET effectivetier='EXPIRED' WHERE id=1",
+      "UPDATE stockreservations SET status='COMMITTED' WHERE id=1",
+      "UPDATE stockreservations SET status='RELEASED' WHERE id=1",
+      "UPDATE stockreservations SET expiresat=createdat-interval '1 minute' WHERE id=1",
+      'UPDATE stockreservationitems SET quantity=0 WHERE id=1'
+    ]) await reject(sql,'23514');
+    await reject('UPDATE ebookfiles SET bookid=1 WHERE id=2','23505');
+    await reject('UPDATE readingsessions SET sessionid=(SELECT sessionid FROM readingsessions WHERE id=1) WHERE id=2','23505');
+    await reject("INSERT INTO inventorylogs(bookid,changequantity,previousavailable,newavailable,transactiontype,referenceid) VALUES(9,-1,6,5,'BORROW',7001)",'23505');
+    await reject('DELETE FROM books WHERE id=1',['23503','23001']);
+    await client.query('DELETE FROM ebookfiles WHERE id=1');
+    assert.equal((await client.query('SELECT count(*)::int AS n FROM readingprogress WHERE ebookfileid=1')).rows[0].n,0);
+    assert.equal((await client.query('SELECT count(*)::int AS n FROM readingsessions WHERE bookid=1 AND ebookfileid IS NULL')).rows[0].n,3);
+    assert.equal((await client.query('SELECT count(*)::int AS n FROM books WHERE id=1')).rows[0].n,1);
+  } finally { await client.query('ROLLBACK');client.release(); }
+});
+
+test('Multi-book stock is atomic, validates all versions, and preserves exact retry snapshots',async()=>{
+  const ids=[];
+  for(let i=0;i<2;i++)ids.push((await authorized('post','/api/books').send({title:`Batch ${i}`,isbn:`BATCH-${i}`,categoryId:1,publisherId:1,authorIds:[1],initialQuantity:3,rentalPrice:1000,depositPrice:9000}).expect(201)).body.data.id);
+  const items=ids.map(bookId=>({bookId,quantity:2,version:1})),requestId=randomUUID();
+  const held=await reserve(items,requestId);assert.equal(held.status,200);
+  assert.deepEqual((await reserve([...items].reverse(),requestId)).body,held.body);
+  assert.equal((await reserve([{...items[0],quantity:1},items[1]],requestId)).status,409);
+  assert.equal((await reserve(items,randomUUID())).status,409);
+  for(const id of ids)assert.equal((await request(app).get(`/api/books/${id}`).expect(200)).body.data.availableToBorrow,1);
+  const body={referenceId:85001,transactionType:'BORROW',reservationId:held.body.data.reservationId,items:items.map(({version,...i})=>i)};
+  await internal('/api/books/stock').send({...body,items:[body.items[0]]}).expect(409);
+  await db.pool.query(`CREATE FUNCTION test_batch_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.bookid=${ids[1]} AND NEW.transactiontype='BORROW' THEN RAISE EXCEPTION 'test'; END IF; RETURN NEW; END $$`);
+  await db.pool.query('CREATE TRIGGER test_batch_failure BEFORE INSERT ON inventorylogs FOR EACH ROW EXECUTE FUNCTION test_batch_failure()');
+  try{await internal('/api/books/stock').send(body).expect(500);}finally{await db.pool.query('DROP TRIGGER test_batch_failure ON inventorylogs');await db.pool.query('DROP FUNCTION test_batch_failure()');}
+  for(const id of ids)assert.deepEqual((await db.pool.query('SELECT availablequantity,reservedquantity FROM books WHERE id=$1',[id])).rows[0],{availablequantity:3,reservedquantity:2});
+  const committed=await internal('/api/books/stock').send(body).expect(200);
+  await authorized('post',`/api/books/${ids[0]}/restock`).send({addedQuantity:1}).expect(200);
+  assert.deepEqual((await internal('/api/books/stock').send(body).expect(200)).body,committed.body);
+  assert.deepEqual((await reserve(items,requestId)).body.data.items,held.body.data.items);
+  await internal('/api/books/release-stock','post').send({reservationId:held.body.data.reservationId,reason:'INVALID'}).expect(409);
+  await internal('/api/books/stock').send({referenceId:85001,transactionType:'RETURN',items:body.items}).expect(200);
+  const heldAgain=await reserve([{bookId:ids[0],quantity:1,version:await bookVersion(ids[0])}]);assert.equal(heldAgain.status,200);
+  const releaseBody={reservationId:heldAgain.body.data.reservationId,reason:'DEPOSIT_HOLD_FAILED'};
+  const released=await internal('/api/books/release-stock','post').send(releaseBody).expect(200);
+  assert.deepEqual((await internal('/api/books/release-stock','post').send(releaseBody).expect(200)).body,released.body);
+  const expired=await reserve([{bookId:ids[0],quantity:1,version:await bookVersion(ids[0])}]);assert.equal(expired.status,200);
+  await db.pool.query("UPDATE stockreservations SET createdat=now()-interval '2 minutes',expiresat=now()-interval '1 minute' WHERE id=$1",[expired.body.data.reservationId]);
+  await stockService(db.pool,config).expire();
+  assert.equal((await db.pool.query('SELECT status FROM stockreservations WHERE id=$1',[expired.body.data.reservationId])).rows[0].status,'EXPIRED');
+  const invalid=[{items:[]},{items:[items[0],items[0]]},{userId:0},{items:[{...items[0],version:0}]}];
+  for(const change of invalid)await internal('/api/books/reserve-stock','post').send({requestId:randomUUID(),userId:3,items,...change}).expect(400);
+});
+
+const pdf=async count=>{const doc=await PDFDocument.create();for(let i=0;i<count;i++)doc.addPage().drawText(`Page ${i+1}`);return Buffer.from(await doc.save());};
+const binary=(res,done)=>{const chunks=[];res.on('data',c=>chunks.push(c));res.on('end',()=>done(null,Buffer.concat(chunks)));};
+const reader4=()=>jwt.sign({role:'READER',status:'ACTIVE'},config.jwt.secret,{issuer:config.jwt.issuer,audience:config.jwt.audience,subject:'4',expiresIn:'1h'});
+test('Ebook upload, preview enforcement, sessions, version changes, and deletion preserve history correctly',async()=>{
+  const id=(await authorized('post','/api/books').send({title:'PDF integration',isbn:'PDF-INTEGRATION',categoryId:1,publisherId:1,authorIds:[1],initialQuantity:2}).expect(201)).body.data.id;
+  const base=`/api/books/${id}/ebook`,original=await pdf(12);
+  await authorized('put',base,reader).field('accessLevel','VIP').attach('file',original,{filename:'book.pdf',contentType:'application/pdf'}).expect(403);
+  await authorized('put',base).field('accessLevel','VIP').attach('file',Buffer.from('invalid'),{filename:'book.pdf',contentType:'application/pdf'}).expect(400);
+  const created=await authorized('put',base).field('accessLevel','VIP').attach('file',original,{filename:'book.pdf',contentType:'application/pdf'}).expect(201);
+  assert.equal(created.body.data.totalPages,12);assert.equal(created.body.data.fileVersion,1);
+  assert.equal('storageKey' in created.body.data,false);
+  await authorized('put',base).send({accessLevel:'FREE',totalPages:100}).expect(400);
+  const unseen=await authorized('get',`${base}/progress`,reader).expect(200);assert.equal(unseen.body.data,null);assert.equal(unseen.body.resumePage,1);
+  await authorized('get',`${base}/read?page=1`,reader).expect(400);
+  const session=randomUUID();
+  const denied=await authorized('get',`${base}/read?page=2`,reader).set('X-Reading-Session-Id',session).expect(403);
+  assert.equal(denied.body.code,'EBOOK_PREVIEW_LIMIT');assert.equal(denied.body.previewPages,1);
+  const read=()=>authorized('get',`${base}/read?page=1`,reader).set('X-Reading-Session-Id',session).buffer(true).parse(binary);
+  const page=await read().expect(200);
+  assert.equal(page.headers['x-ebook-total-pages'],'12');assert.equal(page.headers['x-ebook-preview-pages'],'1');
+  assert.match(page.headers['cache-control'],/no-store/);assert.equal((await PDFDocument.load(page.body)).getPageCount(),1);
+  await read().expect(200);
+  assert.equal((await db.pool.query('SELECT count(*)::int AS n FROM readingsessions WHERE bookid=$1',[id])).rows[0].n,1);
+  await authorized('put',`${base}/progress`,reader).send({currentPage:1,fileVersion:1}).expect(200);
+  await authorized('put',`${base}/progress`,reader).send({currentPage:2,fileVersion:1}).expect(403);
+  await authorized('get',`${base}/read?page=1`,reader4()).set('X-Reading-Session-Id',session).expect(409);
+  users.set(3,{status:'ACTIVE',membershipTier:'VIP',vipExpiredAt:'2099-01-01T00:00:00Z'});
+  await authorized('get',`${base}/read?page=10`,reader).set('X-Reading-Session-Id',randomUUID()).expect(200);
+  await authorized('put',`${base}/progress`,reader).send({currentPage:7,fileVersion:1}).expect(200);
+  users.set(3,{status:'ACTIVE',membershipTier:'VIP',vipExpiredAt:'2020-01-01T00:00:00Z'});
+  const expired=await authorized('get',`${base}/progress`,reader).expect(200);assert.equal(expired.body.data.resumePage,1);assert.equal(expired.body.data.currentPage,7);assert.equal(expired.body.data.maxPageRead,10);
+  const updated=await authorized('put',base).field('accessLevel','VIP').attach('file',await pdf(3),{filename:'new.pdf',contentType:'application/pdf'}).expect(200);
+  assert.equal(updated.body.data.fileVersion,2);assert.equal((await readdir(storage)).length,1);
+  assert.equal((await authorized('get',`${base}/progress`,reader).expect(200)).body.data.needsRestart,true);
+  const stale=await authorized('put',`${base}/progress`,reader).send({currentPage:1,fileVersion:1}).expect(409);assert.equal(stale.body.code,'EBOOK_VERSION_CHANGED');
+  await authorized('get',`${base}/read?page=1`,reader).set('X-Reading-Session-Id',session).expect(409);
+  await authorized('get',`${base}/read?page=1`,reader).set('X-Reading-Session-Id',randomUUID()).expect(200);
+  const restarted=await authorized('get',`${base}/progress`,reader).expect(200);assert.equal(restarted.body.data.maxPageRead,1);assert.equal(restarted.body.data.needsRestart,false);
+  const history=await authorized('get','/api/me/reading-history',reader).expect(200);assert.ok(history.body.data.some(b=>b.bookId===id));assert.equal(JSON.stringify(history.body).includes('storageKey'),false);
+  const f4=await authorized('get','/api/me/reading-history',reader4()).expect(200);assert.ok(!f4.body.data.some(b=>b.bookId===id));
+  await authorized('delete',base).expect(200);
+  assert.equal((await readdir(storage)).length,0);
+  assert.equal((await db.pool.query('SELECT count(*)::int AS n FROM readingsessions WHERE bookid=$1 AND ebookfileid IS NULL',[id])).rows[0].n,3);
+  await request(app).get(`/api/books/${id}`).expect(200);
+  await authorized('get',`${base}/read?page=1`,reader).set('X-Reading-Session-Id',randomUUID()).expect(404);
+  assert.ok(!(await authorized('get','/api/me/reading-history',reader).expect(200)).body.data.some(b=>b.bookId===id));
+  await authorized('put',base).field('accessLevel','FREE').attach('file',await pdf(3),{filename:'free.pdf',contentType:'application/pdf'}).expect(201);
+  adminUnavailable=true;const calls=adminCalls;
+  try{await authorized('get',`${base}/read?page=3`,reader).set('X-Reading-Session-Id',randomUUID()).expect(200);assert.equal(adminCalls,calls);}finally{adminUnavailable=false;}
+  await authorized('put',base).send({accessLevel:'VIP'}).expect(200);
+  policy=0;assert.equal((await authorized('get',`${base}/progress`,reader).expect(200)).body.data.resumePage,null);
+  await authorized('get',`${base}/read?page=1`,reader).set('X-Reading-Session-Id',randomUUID()).expect(403);policy=10;
+  userUnavailable=true;try{await authorized('get',`${base}/read?page=1`,reader).set('X-Reading-Session-Id',randomUUID()).expect(503);}finally{userUnavailable=false;}
+  adminUnavailable=true;try{await authorized('get',`${base}/progress`,reader).expect(503);}finally{adminUnavailable=false;}
+  users.set(3,{status:'BANNED',membershipTier:'FREE',vipExpiredAt:null});await authorized('get',`${base}/progress`,reader).expect(403);
+  users.set(3,{status:'ACTIVE',membershipTier:'FREE',vipExpiredAt:null});
+  const huge=Buffer.alloc(52428801);await authorized('put',base).field('accessLevel','FREE').attach('file',huge,{filename:'large.pdf',contentType:'application/pdf'}).expect(413);
+});
+
+test('Ebook filters, moderation, and read statistics return correct scoped and empty buckets',async()=>{
+  const ebooks=await request(app).get('/api/books?hasEbook=true&ebookAccessLevel=VIP').expect(200);assert.ok(ebooks.body.data.every(b=>b.hasEbook&&b.ebookAccessLevel==='VIP'));
+  await request(app).get('/api/books?hasEbook=false&ebookAccessLevel=FREE').expect(400);
+  await request(app).get('/api/books?hasPhysicalCopy=true').expect(400);
+  const visible=await request(app).get('/api/books?hasEbook=false').expect(200);assert.ok(visible.body.data.every(b=>!b.hasEbook));
+  await authorized('get','/api/books/1/reviews/moderation',reader).expect(403);
+  const moderation=await authorized('get','/api/books/1/reviews/moderation?isHidden=false').expect(200);assert.ok(moderation.body.data.length>0);assert.ok(moderation.body.data.every(r=>r.isHidden===false));
+  await authorized('get','/api/books/1/reviews/moderation?isHidden=yes').expect(400);
+  const query='from=2026-12-01T00%3A00%3A00%2B07%3A00&to=2026-12-05T00%3A00%3A00%2B07%3A00&granularity=day&bookId=1';
+  await request(app).get(`/api/internal/stats/reads?${query}`).expect(401);
+  const result=await internal(`/api/internal/stats/reads?${query}`,'get').expect(200);
+  assert.equal(result.body.data.totalReads,3);assert.equal(result.body.data.uniqueReaders,2);assert.equal(result.body.data.series.length,4);
+  assert.equal(result.body.data.series.reduce((n,b)=>n+b.freeReads+b.vipReads,0),3);
+  assert.equal(result.body.data.series[0].totalReads,0);
+  await internal('/api/internal/stats/reads?from=invalid','get').expect(400);
+});
+
+test('Migration upgrades legacy seven-table schema without losing data and can run twice',async()=>{
+  const c=await db.pool.connect();
+  try {
+    await c.query('CREATE SCHEMA migration_test');
+    // Exclude public so legacy DROP statements can never resolve public test tables.
+    await c.query('SET search_path TO migration_test');
+    await c.query(await readFile(new URL('./fixtures/BookDB_legacy.sql',import.meta.url),'utf8'));
+    await c.query(await readFile(new URL('./fixtures/BookDB_legacy_seed.sql',import.meta.url),'utf8'));
+    const names=['authors','categories','publishers','books','bookauthors','reviews','inventorylogs'];
+    const before={};
+    for(const name of names)before[name]=(await c.query(`SELECT count(*)::int AS n FROM ${name}`)).rows[0].n;
+    const titles=(await c.query('SELECT id,title,isbn,availablequantity FROM books ORDER BY id')).rows;
+    const migration=await readFile(new URL('../sql/migrations/001_book_ereading.sql',import.meta.url),'utf8');
+    await c.query(migration);await c.query(migration);
+    for(const name of names)assert.equal((await c.query(`SELECT count(*)::int AS n FROM ${name}`)).rows[0].n,before[name]);
+    assert.deepEqual((await c.query('SELECT id,title,isbn,availablequantity FROM books ORDER BY id')).rows,titles);
+    assert.equal((await c.query("SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema='migration_test'")).rows[0].n,12);
+    assert.equal((await c.query('SELECT count(*)::int AS n FROM readingsessions')).rows[0].n,0);
+    assert.equal((await c.query('SELECT count(*)::int AS n FROM stockreservations')).rows[0].n,0);
+    assert.equal((await c.query('SELECT sum(reservedquantity)::int AS n FROM books')).rows[0].n,0);
+  }finally{await c.query('ROLLBACK');await c.query('SET search_path TO public');await c.query('DROP SCHEMA IF EXISTS migration_test CASCADE');c.release();}
 });

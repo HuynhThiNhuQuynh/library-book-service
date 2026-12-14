@@ -1,182 +1,120 @@
-# Book Catalog Service — Thành viên 2 (BookDB)
+# LibHub Book & E-Reading Service
 
-Backend Node.js + Express 5, PostgreSQL qua `pg`. Triển khai đủ **24 API** trong `Thiết kế API.xlsx`, đối chiếu với hai tài liệu phân chia service/phân công CSDL và schema `BookDB.sql`.
+Backend Node.js 22+, Express 5 và PostgreSQL 12+. Triển khai 34 API của thành viên 2: sách/danh mục, kho trọn phiếu, Ebook, tiến độ/phiên đọc, kiểm duyệt và thống kê. User/Admin là dịch vụ phụ thuộc, không được tính vào 34 API Book.
 
-## Chạy lần đầu
+## Chạy với database hiện có
 
-Yêu cầu Node.js >= 22 và PostgreSQL đang chạy. Mở terminal tại thư mục `library-book-service/backend`:
+Chạy trong thư mục `library-book-service/backend`:
 
 ```powershell
 npm install
+# Chỉ chạy setup nếu chưa có .env hoặc cần cập nhật kết nối:
 npm run setup
+npm run db:migrate
 npm run db:check
 npm run dev
 ```
 
-`npm run setup` hỏi thông tin kết nối, tạo `.env` và sinh khóa thử nghiệm local. Mật khẩu không hiển thị khi nhập. File `.env` được `.gitignore` bỏ qua. Có thể sao chép `.env.example` thành `.env` và tự điền thay cho bước setup; cần đặt `JWT_SECRET` và `INTERNAL_SERVICE_TOKEN` có ít nhất 32 ký tự ngẫu nhiên.
+`db:migrate` xuất bản sao lưu pg_dump vào `backend/backups`, chạy migration giữ dữ liệu rồi kiểm tra số dòng của 7 bảng gốc. Migration có thể chạy lại. Có thể cấu hình `PG_BIN` trỏ tới thư mục bin của PostgreSQL; trên Windows mặc định dùng PostgreSQL 18. Không dùng schema khởi tạo để nâng cấp database đang có dữ liệu.
 
-Đã kiểm tra cấu hình PostgreSQL trên máy: server đang chạy ở **localhost:5432**. Database dự kiến là **BookDB**, username mặc định thường là **postgres**.
+`sql/BookDB.sql` có DROP TABLE và chỉ dành cho khởi tạo lại môi trường mới; `sql/BookDB_SeedData.sql` nạp một lần sau schema này. Không tự chạy schema, seed hoặc migration khi server khởi động. Hai file này đồng nhất với bản ở SOA_project. Metadata Ebook trong seed không kèm PDF thật; bản migration không tạo Ebook/lượt đọc giả hoặc thay giá sách đang có.
 
-Nếu chưa biết thông tin kết nối:
+Swagger: http://127.0.0.1:3002/docs ; OpenAPI: /openapi.json (môi trường ngoài production). Base path chuẩn `/api/v1`; hỗ trợ `/api` tương thích. `GET /books/statistics` là alias cho `GET /internal/stats/books`, không tính thêm API. Đường dẫn kho từng sách `PATCH /books/:id/stock` đã được thay bằng `PATCH /books/stock`; client Borrow phải chuyển sang body toàn phiếu.
 
-1. Mở pgAdmin → Servers → chuột phải server đang dùng → Properties → Connection. Xem **Host name/address**, **Port**, **Username**.
-2. Mở Databases để xem đúng tên database, bao gồm chữ hoa/thường (`BookDB` khác `bookdb`).
-3. Mật khẩu là mật khẩu PostgreSQL đã dùng khi tạo kết nối. Nếu pgAdmin nhớ mật khẩu, bạn có thể đang không cần nhập lại khi mở pgAdmin; đó không phải mật khẩu mới do backend tạo.
-4. Điền các trường `DB_*` trong `.env`. `npm run db:check` chỉ đọc số lượng bản ghi, không ghi dữ liệu.
+## Cấu hình và xác thực
 
-Mở sau khi chạy thành công:
+Giữ cấu hình DB_* và JWT trong .env. Không commit .env, thư mục file riêng hoặc dump database. JWT vẫn kiểm tra HS256, issuer, audience, exp và vai trò; cần thống nhất khóa/cấu hình với User Service khi tích hợp.
 
-- Swagger: <http://127.0.0.1:3002/docs>
-- Health check: <http://127.0.0.1:3002/health>
-- Danh sách sách: <http://127.0.0.1:3002/api/books>
+| Biến | Ý nghĩa |
+| --- | --- |
+| USER_SERVICE_URL | Origin thực tế của User Service, ví dụ http://localhost:3001; không tự giả định cổng |
+| ADMIN_SERVICE_URL | Origin thực tế của Admin Service |
+| INTERNAL_API_KEY | Khóa chuẩn của các API nội bộ; hỗ trợ INTERNAL_SERVICE_TOKEN cũ nếu chưa đặt khóa mới |
+| USER_SERVICE_API_KEY / ADMIN_SERVICE_API_KEY | Khóa gọi từng dịch vụ; để trống dùng khóa nội bộ chung |
+| SERVICE_TIMEOUT_MS | Timeout gọi dịch vụ, mặc định 5000 ms |
+| EBOOK_STORAGE_DIR | Kho PDF riêng, mặc định storage/ebooks; không mount static |
+| RESERVATION_TTL_SECONDS | 0: không tự hết hạn; chỉ đặt >0 khi Borrow dùng cùng chính sách |
 
-`npm start` chạy bình thường, `npm run dev` tự khởi động lại khi sửa code. Để truy cập từ Android/thiết bị khác, đổi `HOST=0.0.0.0` trong `.env`, dùng IP LAN của máy và cấu hình firewall phù hợp. `CORS_ORIGINS` là danh sách origin web được phép, ngăn cách bằng dấu phẩy.
+User/Admin hiện chưa có URL thực tế nên các biến URL có thể để trống. API cần xác minh quyền đọc trả 503 khi thiếu cấu hình hoặc dịch vụ không trả dữ liệu hợp lệ. Dịch vụ giả lập chỉ dùng trong test, không dùng để cấp VIP lúc chạy thật.
 
-## Xác thực và thử trên Swagger/Postman
+Book gọi `GET /api/v1/internal/users/{id}` bằng X-Internal-Api-Key, cần `id, status, membershipTier, vipExpiredAt`. Chỉ ACTIVE được đọc. Với Ebook VIP và tài khoản FREE/VIP hết hạn, Book gọi `GET /api/v1/admin/packages/FREE`, đọc `freeEbookPreviewPercent` (hỗ trợ tên PascalCase `FreeEbookPreviewPercent`). Cấu hình 0..100; 0 cho 0 trang, còn lại MIN(totalPages, MAX(1, FLOOR(totalPages*percent/100))). Ebook FREE vẫn xác minh tài khoản nhưng không gọi chính sách Admin. Hạng trong JWT/body/tiến độ không thay thế việc kiểm tra User tại thời điểm cấp nội dung.
 
-Chưa có User Service thì tạo JWT thử nghiệm ở local:
+Các lời gọi nội bộ nhận X-Internal-Api-Key; header cũ X-Internal-Service-Token còn được chấp nhận. Nếu gửi cả hai thì ưu tiên header mới. Cơ chế shared secret chưa phân biệt danh tính từng service; khóa nội bộ chỉ cấp cho các bên tin cậy. Chuẩn messageCode chung của nhóm chưa được áp đặt; lỗi đọc có code nghiệp vụ EBOOK_PREVIEW_LIMIT, EBOOK_VERSION_CHANGED, READING_SESSION_CONFLICT.
 
-```powershell
-npm run token:dev -- LIBRARIAN
-npm run token:dev -- READER
-npm run token:dev -- ADMIN
-```
+Tạo JWT thử local bằng `npm run token:dev -- READER`, LIBRARIAN hoặc ADMIN. Chỉ sao chép dòng token vào Swagger Authorize. Book không cung cấp đăng nhập hay nâng cấp VIP; các nghiệp vụ này thuộc User/Admin.
 
-Copy **chỉ dòng token** vào nút Authorize → BearerAuth trong Swagger; với Postman chọn Authorization → Bearer Token. ID thử theo seed nhóm: ADMIN=1, LIBRARIAN=2, READER=3. Không có endpoint đăng nhập hoặc bỏ qua xác thực trong Book Service.
+## Danh sách 34 API
 
-Khi tích hợp, thống nhất với thành viên 1: token **HS256**, `JWT_SECRET`, `JWT_ISSUER`, `JWT_AUDIENCE`; JWT có `sub` (hoặc `userId`/`id`), `role`, `exp` và `status`. Nếu User Service dùng RS256/JWKS, cần thay cấu hình xác minh trong `src/auth.js`. Token có `status=BANNED` bị từ chối. Backend hiện đọc trạng thái trong JWT; khóa tài khoản sau khi đã cấp token cần cơ chế thu hồi token hoặc kiểm tra trạng thái với User Service do nhóm thống nhất.
+Các path dưới đây nằm sau /api/v1.
 
-Stock API chỉ nhận header:
-
-```text
-X-Internal-Service-Token: <INTERNAL_SERVICE_TOKEN trong .env>
-```
-
-Chia sẻ token này riêng với Borrow Service và Admin Service. JWT của thủ thư không thay thế được token nội bộ cho API cập nhật kho. API thống kê nhận token nội bộ **hoặc** JWT ADMIN. Không dùng khóa local thử nghiệm làm khóa triển khai thật.
-
-## Danh sách 24 API
-
-Base path chính `/api` theo Excel; hỗ trợ thêm `/api/v1` theo tài liệu kiến trúc. Ví dụ `/api/books` và `/api/v1/books` có cùng hành vi.
-
-| Method | Path (sau base path) | Quyền | Chức năng |
+| Method | Path | Quyền | Chức năng |
 | --- | --- | --- | --- |
-| GET | `/books` | Public | Tìm kiếm, lọc, phân trang |
-| GET | `/books/:id` | Public | Chi tiết sách, tác giả, thể loại, NXB, điểm đánh giá |
-| POST | `/books` | LIBRARIAN, ADMIN | Thêm sách, tác giả liên kết và log INITIAL |
-| PUT | `/books/:id` | LIBRARIAN, ADMIN | Cập nhật thông tin, đồng bộ tác giả |
-| DELETE | `/books/:id` | LIBRARIAN, ADMIN | Xóa mềm DISCONTINUED |
-| POST | `/books/:id/restock` | LIBRARIAN, ADMIN | Nhập kho và log RESTOCK |
-| PATCH | `/books/:id/stock` | Internal | Cập nhật mượn/trả và log BORROW/RETURN |
-| GET | `/books/statistics` | Internal hoặc ADMIN | Thống kê tổng đầu sách/số lượng/tồn/đang mượn |
-| GET | `/books/:id/inventory-logs` | LIBRARIAN, ADMIN | Lịch sử biến động, lọc type, phân trang |
-| GET | `/books/:id/reviews` | Public | Đánh giá chưa bị ẩn và điểm trung bình |
-| POST | `/books/:id/reviews` | READER | Upsert đánh giá của người dùng hiện tại |
-| PATCH | `/books/:id/review/:reviewId/hide` | LIBRARIAN, ADMIN | Ẩn/hiện đánh giá |
-| GET | `/categories` | Public | Danh sách thể loại |
-| POST | `/categories` | LIBRARIAN, ADMIN | Thêm thể loại |
-| PUT | `/categories/:id` | LIBRARIAN, ADMIN | Sửa thể loại |
-| DELETE | `/categories/:id` | LIBRARIAN, ADMIN | Xóa thể loại chưa được sử dụng |
-| GET | `/authors` | Public | Danh sách tác giả |
-| POST | `/authors` | LIBRARIAN, ADMIN | Thêm tác giả |
-| PUT | `/authors/:id` | LIBRARIAN, ADMIN | Sửa tác giả |
-| DELETE | `/authors/:id` | LIBRARIAN, ADMIN | Xóa tác giả chưa được sử dụng |
-| GET | `/publishers` | Public | Danh sách NXB |
-| POST | `/publishers` | LIBRARIAN, ADMIN | Thêm NXB |
-| PUT | `/publishers/:id` | LIBRARIAN, ADMIN | Sửa NXB |
-| DELETE | `/publishers/:id` | LIBRARIAN, ADMIN | Xóa NXB chưa được sử dụng |
+| GET | `/books` | public | Tìm kiếm, lọc và phân trang sách |
+| POST | `/books` | staff | Thêm sách và nhập kho ban đầu |
+| GET | `/internal/stats/books` | adminOrInternal | Thống kê kho sách cho Admin |
+| GET | `/books/{id}` | public | Chi tiết sách |
+| PUT | `/books/{id}` | staff | Cập nhật thông tin sách (không sửa số lượng/ISBN) |
+| DELETE | `/books/{id}` | staff | Ngừng lưu hành sách |
+| POST | `/books/{id}/restock` | staff | Nhập kho bổ sung |
+| PATCH | `/books/stock` | internal | Xuất/hoàn kho nguyên tử toàn phiếu, chống retry lặp |
+| POST | `/books/reserve-stock` | internal | Giữ toàn bộ sách và chụp đơn giá gốc |
+| POST | `/books/release-stock` | internal | Nhả toàn bộ giữ chỗ |
+| GET | `/internal/stats/reads` | internal | Thống kê lượt đọc theo kỳ và đầu sách |
+| PUT | `/books/{id}/ebook` | staff | Upload PDF hoặc đổi quyền FREE/VIP |
+| DELETE | `/books/{id}/ebook` | staff | Gỡ Ebook, giữ sách giấy và thống kê phiên |
+| GET | `/books/{id}/ebook/read` | reader | Cấp duy nhất trang PDF được phép, ghi phiên đọc |
+| GET | `/books/{id}/ebook/progress` | reader | Lấy tiến độ và trang tiếp tục trong quyền hiện tại |
+| PUT | `/books/{id}/ebook/progress` | reader | Lưu tiến độ; không tạo lượt đọc |
+| GET | `/me/reading-history` | reader | Lịch sử đầu sách của độc giả hiện tại |
+| GET | `/books/{id}/reviews/moderation` | staff | Xem toàn bộ hoặc lọc đánh giá cần kiểm duyệt |
+| GET | `/books/{id}/inventory-logs` | staff | Lịch sử biến động kho |
+| GET | `/books/{id}/reviews` | public | Đánh giá công khai và điểm trung bình |
+| POST | `/books/{id}/reviews` | reader | Gửi hoặc cập nhật đánh giá của người dùng hiện tại |
+| PATCH | `/books/{id}/review/{reviewId}/hide` | staff | Ẩn hoặc hiện đánh giá |
+| GET | `/categories` | public | Danh sách danh mục |
+| POST | `/categories` | staff | Thêm danh mục |
+| PUT | `/categories/{id}` | staff | Cập nhật danh mục |
+| DELETE | `/categories/{id}` | staff | Xóa danh mục chưa có liên kết |
+| GET | `/authors` | public | Danh sách danh mục |
+| POST | `/authors` | staff | Thêm danh mục |
+| PUT | `/authors/{id}` | staff | Cập nhật danh mục |
+| DELETE | `/authors/{id}` | staff | Xóa danh mục chưa có liên kết |
+| GET | `/publishers` | public | Danh sách danh mục |
+| POST | `/publishers` | staff | Thêm danh mục |
+| PUT | `/publishers/{id}` | staff | Cập nhật danh mục |
+| DELETE | `/publishers/{id}` | staff | Xóa danh mục chưa có liên kết |
 
-Route ẩn đánh giá trong Excel có hai biến cùng tên `:id`; code phân biệt `:id` là mã sách và `:reviewId` là mã đánh giá, đồng thời hỗ trợ alias `/books/:id/reviews/:reviewId/hide`.
+## Quy tắc dữ liệu và kho
 
-## Payload mẫu
+Mọi Books đều có bản giấy. Ebook là tùy chọn qua EbookFiles(BookId UNIQUE). Không có HasPhysicalCopy; HasEbook và số có thể mượn là trường tính toán. Mọi request tạo sách yêu cầu initialQuantity nguyên dương. rentalPrice/depositPrice là giá thuê/cọc gốc, không chứa ưu đãi hoặc số dư ví.
 
-Thêm sách — POST `/api/books`:
+0 <= ReservedQuantity <= AvailableQuantity <= TotalQuantity. AvailableQuantity là số chưa xuất, bao gồm số đang giữ. AvailableToBorrow = AvailableQuantity - ReservedQuantity. Version tăng khi đổi kho, metadata hoặc giá. Tìm kiếm và chi tiết trả version để Borrow gửi khi giữ.
 
-```json
-{
-  "title": "Sách mới",
-  "isbn": "978-604-00-9999-1",
-  "authorIds": [2, 3],
-  "categoryId": 1,
-  "publisherId": 3,
-  "price": 150000,
-  "publicationYear": 2026,
-  "pageCount": 300,
-  "language": "Tiếng Việt",
-  "initialQuantity": 5,
-  "summary": "Giới thiệu sách",
-  "coverUrl": "https://example.com/cover.jpg"
-}
-```
+- reserve-stock: {requestId,userId,items:[{bookId,quantity,version}]}. Khóa sách theo Id tăng dần; toàn bộ thành công hoặc rollback. Chụp đơn giá gốc, chỉ tăng ReservedQuantity. Cùng requestId/nội dung trả kết quả đã giữ; khác trả 409.
+- stock BORROW: {referenceId,transactionType:'BORROW',reservationId,items:[{bookId,quantity}],note?}. Giảm Available và Reserved, ghi đủ logs và chuyển COMMITTED trong cùng transaction. Phải khớp toàn bộ reservation HELD chưa hết hạn.
+- stock RETURN: {referenceId,transactionType:'RETURN',items:[{bookId,quantity}],note?}. Bỏ reservationId; phải khớp đủ lần BORROW; tăng Available, giữ nguyên Reserved.
+- release-stock: {reservationId,reason}. Nhả toàn bộ HELD; retry RELEASED/EXPIRED không nhả thêm. COMMITTED trả 409. Job 30 giây nhả các giữ chỗ hết hạn; commit quá hạn cũng nhả nguyên tử và trả 409.
 
-Cập nhật — PUT `/api/books/:id`: nhận các trường thông tin như trên, có thể gửi riêng trường cần sửa. **Không nhận** `isbn`, `initialQuantity`, `totalQuantity`, `availableQuantity` hoặc `status`; trường không được hỗ trợ trả 400. Để xóa nội dung tùy chọn như `summary`, gửi `null`. Tác giả mới có vai trò mặc định “Tác giả chính”; tác giả còn giữ lại không mất vai trò cũ từ seed.
+quantity luôn dương. Khóa nghiệp vụ cùng referenceId tuần tự hóa cả BORROW và RETURN. Không trả từng phần trong phạm vi này. Lỗi bất kỳ dòng nào rollback cả kho và lịch sử. Timeout không chứng minh thất bại; Borrow retry cùng khóa để đối soát. Book không tạo/hủy phiếu, kiểm tra dư ví, tính ưu đãi hay giữ/hoàn cọc.
 
-Nhập kho — POST `/api/books/:id/restock`:
+Schema giữ 12 bảng. Hai cột kỹ thuật bổ sung phục vụ retry chính xác: StockReservations.ReserveResult JSONB lưu kết quả giữ ban đầu; InventoryLogs.OperationResult JSONB lưu kết quả toàn giao dịch ở log đầu. Snapshot cùng commit với dữ liệu kho, không có bộ đếm/bảng tiền cọc mới. Bản ghi lịch sử trước migration chưa có snapshot; retry vẫn kiểm tra tập items và trả kết quả kho đã lưu trong log, không phát sinh lại biến động.
 
-```json
-{ "addedQuantity": 20, "note": "Nhập bổ sung" }
-```
+## Ebook và lượt đọc
 
-Duyệt mượn — PATCH `/api/books/:id/stock`:
+PUT Ebook nhận multipart/form-data gồm file và accessLevel FREE/VIP. PDF không mã hóa, tối đa 50 MiB, backend xác định số trang. Có thể gửi JSON {accessLevel} để chỉ đổi quyền của Ebook có sẵn. Tạo lần đầu trả 201, cập nhật trả 200; thay file tăng FileVersion, đổi quyền giữ phiên bản. File được lưu bằng UUID trong kho riêng; rollback metadata dọn file mới, file cũ chỉ dọn sau commit.
 
-```json
-{ "changeQuantity": -1, "referenceId": 123, "transactionType": "BORROW", "note": "Duyệt phiếu 123" }
-```
+GET ebook/read?page=N yêu cầu JWT READER và UUID X-Reading-Session-Id. Chỉ trả PDF chứa đúng trang được phép, Cache-Control no-store; không công khai đường dẫn file gốc. Client tạo UUID mới khi mở trình đọc và giữ nguyên khi chuyển trang/retry. Phiên gắn tài khoản, đầu sách, Ebook và phiên bản; dùng UUID khác ngữ cảnh trả 409.
 
-Trả sách dùng cùng `referenceId`, `transactionType="RETURN"`, `changeQuantity=1`. Gộp số lượng mỗi đầu sách trong một phiếu trước khi gọi. Gọi lại cùng bộ `(bookId, referenceId, transactionType)` và cùng số lượng trả kết quả đã ghi, không cộng/trừ lần nữa; số lượng khác trả 409. Phạm vi transaction là **một cuốn sách**; Borrow Service cần xử lý bù hoặc điều phối nếu một phiếu chứa nhiều đầu sách và một lời gọi bị lỗi.
+Trang thành công ghi phiên duy nhất và upsert tiến độ trong transaction. PUT tiến độ không tạo lượt. File đổi đánh dấu needsRestart; lần đọc/lưu hợp lệ của bản mới đặt lại vị trí và maxPageRead. VIP hết hạn không xóa lịch sử nhưng resumePage bị giới hạn quyền hiện tại; không có trang được phép thì null. Gỡ Ebook xóa tiến độ và SET NULL EbookFileId của phiên cũ, vẫn giữ Books và tổng lượt đọc.
 
-Đánh giá — POST `/api/books/:id/reviews`:
-
-```json
-{ "rating": 5, "comment": "Sách rất hay" }
-```
-
-UserId lấy từ JWT. Gửi lại sẽ sửa đánh giá cũ, không tạo thêm; chỉnh sửa không tự hiện lại nhận xét đã bị thủ thư ẩn.
-
-Ẩn/hiện — PATCH `/api/books/:id/review/:reviewId/hide`:
-
-```json
-{ "isHidden": true }
-```
-
-Tìm kiếm mẫu: `/api/books?keyword=Martin&categoryId=1&authorId=2&publisherId=3&availableOnly=true&page=1&limit=10`. `keyword` tìm theo tên sách/ISBN/tên tác giả, không phân biệt hoa thường. `page`, `limit` là số nguyên dương, `limit` tối đa 100. Inventory logs hỗ trợ `type=INITIAL|RESTOCK|BORROW|RETURN|ADJUSTMENT`.
-
-Response thành công có `success: true`, `data`, `message` nếu là thao tác ghi, `pagination` nếu phân trang. Lỗi có `success: false`, `message`, và `errors` nếu lỗi validation. Tạo mới trả 201; lỗi dữ liệu 400, chưa xác thực 401, thiếu quyền 403, không tìm thấy 404, trùng ISBN/tên hoặc mâu thuẫn giao dịch 409.
-
-## Cơ sở dữ liệu và phạm vi
-
-- Không có thao tác tự chạy `BookDB.sql`, seed hay migration khi khởi động. Hai script SQL gốc có lệnh xóa bảng nên không chạy lại trên dữ liệu của bạn.
-- Dùng tên bảng/cột lowercase (`books`, `bookauthors`, `availablequantity`...), đúng hành vi PostgreSQL khi script khai báo không có dấu nháy kép.
-- Mỗi thao tác nhập sách/nhập kho/mượn trả và ghi lịch sử dùng cùng một PostgreSQL client trong transaction. Khóa hàng sách và atomic UPDATE ngăn âm kho hoặc trả vượt tổng kho khi có yêu cầu đồng thời.
-- Xóa sách là cập nhật `DISCONTINUED`; từ chối nếu số bản khả dụng nhỏ hơn tổng số bản. Danh mục đang liên kết bị PostgreSQL từ chối xóa, backend trả 400.
-- Thống kê tính các sách ACTIVE. Lịch sử kho của sách đã ngừng lưu hành vẫn tra cứu được bởi nhân viên.
-- Chỉ truy cập BookDB; UserId/ReferenceId là tham chiếu logic, không tạo khóa ngoại sang database khác.
-- Tài liệu `Mo_Ta_Pham_Vi_Va_Cap_Nhat_UseCase.docx` mới có Ebook/VIP, RentalPrice, DepositPrice nhưng file Excel và schema BookDB được cung cấp chưa có bảng/cột/API tương ứng. Bản này triển khai 24 API trong danh sách, chưa triển khai phần mở rộng đó hoặc tự thay đổi schema.
+stats/reads yêu cầu from/to ISO 8601 có múi giờ, granularity hour|day|week|month, tùy chọn bookId. Khoảng [from,to); bucket Asia/Ho_Chi_Minh, tuần bắt đầu thứ Hai. Trả đủ kỳ rỗng, FREE+VIP=totalReads, uniqueReaders distinct toàn khoảng. Tối đa 10000 kỳ một request. Lượt đọc là phiên được backend cấp nội dung, không phải số trang hoặc chứng minh đã đọc hết.
 
 ## Kiểm thử
 
-```powershell
-npm test
-```
+`npm test` tạo PostgreSQL cluster tạm riêng, không dùng database ứng dụng. Kiểm tra HTTP, khóa kho/cạnh tranh, rollback toàn phiếu, retry snapshot, upload/cấp trang PDF, quyền User/Admin bằng server giả lập, phiên/tiến độ/thống kê và migration 7 lên 12 bảng chạy lại hai lần. Cần PG_BIN khi PostgreSQL không ở đường dẫn mặc định.
 
-Kiểm thử tích hợp tạo **PostgreSQL cluster tạm riêng**, chạy schema/seed gốc tại cluster tạm, kiểm tra qua HTTP, rồi dừng và dọn cluster. Không sử dụng biến DB_* của ứng dụng hoặc BookDB đang dùng. Trên máy hiện tại dùng PostgreSQL 18 tại `C:/Program Files/PostgreSQL/18/bin`; máy khác có thể đặt biến `PG_BIN` trỏ tới thư mục chứa `initdb`, `pg_ctl`. Trên Linux mặc định lấy từ `pg_config --bindir` và cần chạy bằng tài khoản cho phép `initdb` (không phải root).
+## Lộ trình Postman đủ 34 API
 
-Kiểm tra gồm: 24 API, quan hệ nhiều tác giả, lọc và phân trang, xác thực/phân quyền, khóa tài khoản trong JWT, khóa ngoại, ISBN/tên trùng, upsert/ẩn đánh giá, nhập kho, log, ngừng lưu hành, hai yêu cầu mượn đồng thời, gọi lại mượn/trả, và rollback khi ghi log lỗi.
+Chạy `npm run postman:lab`, đợi LAB READY rồi import collection trong `postman/` và environment tự sinh trong `postman/.local/`. Lab chạy backend thật tại cổng 3102 với PostgreSQL tạm riêng, User/Admin giả lập tại 3101; không dùng BookDB thật hoặc mật khẩu trong .env. Collection có 147 request với 362 assertion bao phủ 34 API và các ca lỗi/rollback/retry.
 
-## Cấu trúc
-
-```text
-src/
-  app.js                 Express middleware và mount routes
-  server.js              Kiểm tra kết nối, mở cổng, graceful shutdown
-  config.js              Đọc biến môi trường
-  db.js                  Pool, transaction, kiểm tra schema
-  auth.js                JWT, role, token nội bộ
-  validation.js          Schema dữ liệu Zod
-  routes.js              Routes sách và danh mục
-  services/books.js      SQL và nghiệp vụ sách/đánh giá/kho
-  openapi.js             Đặc tả Swagger cho 24 API
-scripts/                 Cấu hình local, kiểm tra kết nối, token thử
-test/                    Kiểm thử tích hợp PostgreSQL tạm
-```
-
-Tham khảo cách dùng thư viện: [node-postgres transactions](https://node-postgres.com/features/transactions), [Express 5 error handling](https://expressjs.com/en/guide/error-handling/).
+Xem [lộ trình đầy đủ](postman/LO_TRINH_TEST_34_API.md), [collection](postman/LibHub_34_API.postman_collection.json) và [bảng ghi kết quả](postman/Test_Case_34_API.csv). Đặt Postman working directory vào backend/postman để đọc các PDF mẫu. Chạy lần lượt folder 00–07, 1 iteration; không chạy nguyên collection lab vào cổng 3002. Token/key lab là riêng và phải import lại environment sau mỗi lần khởi động lab. Dừng từ terminal khác bằng `npm run postman:stop` để dọn database/file tạm.

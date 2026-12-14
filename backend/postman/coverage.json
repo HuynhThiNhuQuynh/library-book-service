@@ -1,0 +1,1716 @@
+{
+  "uniqueApis": 34,
+  "requests": 147,
+  "apis": [
+    {
+      "id": "API-01",
+      "method": "GET",
+      "url": "/categories",
+      "access": "public",
+      "summary": "Danh sách danh mục"
+    },
+    {
+      "id": "API-02",
+      "method": "POST",
+      "url": "/categories",
+      "access": "staff",
+      "summary": "Thêm danh mục"
+    },
+    {
+      "id": "API-03",
+      "method": "PUT",
+      "url": "/categories/{id}",
+      "access": "staff",
+      "summary": "Cập nhật danh mục"
+    },
+    {
+      "id": "API-04",
+      "method": "DELETE",
+      "url": "/categories/{id}",
+      "access": "staff",
+      "summary": "Xóa danh mục chưa có liên kết"
+    },
+    {
+      "id": "API-05",
+      "method": "GET",
+      "url": "/authors",
+      "access": "public",
+      "summary": "Danh sách danh mục"
+    },
+    {
+      "id": "API-06",
+      "method": "POST",
+      "url": "/authors",
+      "access": "staff",
+      "summary": "Thêm danh mục"
+    },
+    {
+      "id": "API-07",
+      "method": "PUT",
+      "url": "/authors/{id}",
+      "access": "staff",
+      "summary": "Cập nhật danh mục"
+    },
+    {
+      "id": "API-08",
+      "method": "DELETE",
+      "url": "/authors/{id}",
+      "access": "staff",
+      "summary": "Xóa danh mục chưa có liên kết"
+    },
+    {
+      "id": "API-09",
+      "method": "GET",
+      "url": "/publishers",
+      "access": "public",
+      "summary": "Danh sách danh mục"
+    },
+    {
+      "id": "API-10",
+      "method": "POST",
+      "url": "/publishers",
+      "access": "staff",
+      "summary": "Thêm danh mục"
+    },
+    {
+      "id": "API-11",
+      "method": "PUT",
+      "url": "/publishers/{id}",
+      "access": "staff",
+      "summary": "Cập nhật danh mục"
+    },
+    {
+      "id": "API-12",
+      "method": "DELETE",
+      "url": "/publishers/{id}",
+      "access": "staff",
+      "summary": "Xóa danh mục chưa có liên kết"
+    },
+    {
+      "id": "API-13",
+      "method": "POST",
+      "url": "/books",
+      "access": "staff",
+      "summary": "Thêm sách và nhập kho ban đầu"
+    },
+    {
+      "id": "API-14",
+      "method": "GET",
+      "url": "/books",
+      "access": "public",
+      "summary": "Tìm kiếm, lọc và phân trang sách"
+    },
+    {
+      "id": "API-15",
+      "method": "GET",
+      "url": "/books/{id}",
+      "access": "public",
+      "summary": "Chi tiết sách"
+    },
+    {
+      "id": "API-16",
+      "method": "PUT",
+      "url": "/books/{id}",
+      "access": "staff",
+      "summary": "Cập nhật thông tin sách (không sửa số lượng/ISBN)"
+    },
+    {
+      "id": "API-17",
+      "method": "POST",
+      "url": "/books/{id}/restock",
+      "access": "staff",
+      "summary": "Nhập kho bổ sung"
+    },
+    {
+      "id": "API-18",
+      "method": "DELETE",
+      "url": "/books/{id}",
+      "access": "staff",
+      "summary": "Ngừng lưu hành sách"
+    },
+    {
+      "id": "API-19",
+      "method": "POST",
+      "url": "/books/reserve-stock",
+      "access": "internal",
+      "summary": "Giữ toàn bộ sách và chụp đơn giá gốc"
+    },
+    {
+      "id": "API-20",
+      "method": "POST",
+      "url": "/books/release-stock",
+      "access": "internal",
+      "summary": "Nhả toàn bộ giữ chỗ"
+    },
+    {
+      "id": "API-21",
+      "method": "PATCH",
+      "url": "/books/stock",
+      "access": "internal",
+      "summary": "Xuất/hoàn kho nguyên tử toàn phiếu, chống retry lặp"
+    },
+    {
+      "id": "API-22",
+      "method": "GET",
+      "url": "/books/{id}/inventory-logs",
+      "access": "staff",
+      "summary": "Lịch sử biến động kho"
+    },
+    {
+      "id": "API-23",
+      "method": "POST",
+      "url": "/books/{id}/reviews",
+      "access": "reader",
+      "summary": "Gửi hoặc cập nhật đánh giá của người dùng hiện tại"
+    },
+    {
+      "id": "API-24",
+      "method": "GET",
+      "url": "/books/{id}/reviews",
+      "access": "public",
+      "summary": "Đánh giá công khai và điểm trung bình"
+    },
+    {
+      "id": "API-25",
+      "method": "GET",
+      "url": "/books/{id}/reviews/moderation",
+      "access": "staff",
+      "summary": "Xem toàn bộ hoặc lọc đánh giá cần kiểm duyệt"
+    },
+    {
+      "id": "API-26",
+      "method": "PATCH",
+      "url": "/books/{id}/review/{reviewId}/hide",
+      "access": "staff",
+      "summary": "Ẩn hoặc hiện đánh giá"
+    },
+    {
+      "id": "API-27",
+      "method": "PUT",
+      "url": "/books/{id}/ebook",
+      "access": "staff",
+      "summary": "Upload PDF hoặc đổi quyền FREE/VIP"
+    },
+    {
+      "id": "API-28",
+      "method": "GET",
+      "url": "/books/{id}/ebook/read",
+      "access": "reader",
+      "summary": "Cấp duy nhất trang PDF được phép, ghi phiên đọc"
+    },
+    {
+      "id": "API-29",
+      "method": "GET",
+      "url": "/books/{id}/ebook/progress",
+      "access": "reader",
+      "summary": "Lấy tiến độ và trang tiếp tục trong quyền hiện tại"
+    },
+    {
+      "id": "API-30",
+      "method": "PUT",
+      "url": "/books/{id}/ebook/progress",
+      "access": "reader",
+      "summary": "Lưu tiến độ; không tạo lượt đọc"
+    },
+    {
+      "id": "API-31",
+      "method": "GET",
+      "url": "/me/reading-history",
+      "access": "reader",
+      "summary": "Lịch sử đầu sách của độc giả hiện tại"
+    },
+    {
+      "id": "API-32",
+      "method": "DELETE",
+      "url": "/books/{id}/ebook",
+      "access": "staff",
+      "summary": "Gỡ Ebook, giữ sách giấy và thống kê phiên"
+    },
+    {
+      "id": "API-33",
+      "method": "GET",
+      "url": "/internal/stats/books",
+      "access": "adminOrInternal",
+      "summary": "Thống kê kho sách cho Admin"
+    },
+    {
+      "id": "API-34",
+      "method": "GET",
+      "url": "/internal/stats/reads",
+      "access": "internal",
+      "summary": "Thống kê lượt đọc theo kỳ và đầu sách"
+    }
+  ],
+  "steps": [
+    {
+      "number": 1,
+      "id": "LAB",
+      "phase": "00 - Khởi tạo lab và biến",
+      "title": "Khởi tạo phiên chạy; kiểm tra PostgreSQL",
+      "method": "GET",
+      "url": "{{serverUrl}}/health",
+      "expectedStatus": 200,
+      "access": "public"
+    },
+    {
+      "number": 2,
+      "id": "LAB",
+      "phase": "00 - Khởi tạo lab và biến",
+      "title": "Đặt User FREE, ACTIVE; Admin đọc thử 10%; bỏ fault cũ",
+      "method": "POST",
+      "url": "{{labUrl}}/__lab/state",
+      "expectedStatus": 200,
+      "access": "lab"
+    },
+    {
+      "number": 3,
+      "id": "LAB",
+      "phase": "00 - Khởi tạo lab và biến",
+      "title": "Kiểm tra OpenAPI có đủ 34 API",
+      "method": "GET",
+      "url": "{{serverUrl}}/openapi.json",
+      "expectedStatus": 200,
+      "access": "public"
+    },
+    {
+      "number": 4,
+      "id": "API-01",
+      "phase": "01 - Danh mục: tạo, sửa, xóa độc lập",
+      "title": "Danh sách categories",
+      "method": "GET",
+      "url": "{{baseUrl}}/categories",
+      "expectedStatus": 200,
+      "access": "public"
+    },
+    {
+      "number": 5,
+      "id": "API-02",
+      "phase": "01 - Danh mục: tạo, sửa, xóa độc lập",
+      "title": "Tạo categories",
+      "method": "POST",
+      "url": "{{baseUrl}}/categories",
+      "expectedStatus": 201,
+      "access": "staff"
+    },
+    {
+      "number": 6,
+      "id": "API-02",
+      "phase": "01 - Danh mục: tạo, sửa, xóa độc lập",
+      "title": "Tên categories trùng bị từ chối",
+      "method": "POST",
+      "url": "{{baseUrl}}/categories",
+      "expectedStatus": 409,
+      "access": "staff"
+    },
+    {
+      "number": 7,
+      "id": "API-03",
+      "phase": "01 - Danh mục: tạo, sửa, xóa độc lập",
+      "title": "Sửa categories",
+      "method": "PUT",
+      "url": "{{baseUrl}}/categories/{{categoryId}}",
+      "expectedStatus": 200,
+      "access": "staff"
+    },
+    {
+      "number": 8,
+      "id": "API-04",
+      "phase": "01 - Danh mục: tạo, sửa, xóa độc lập",
+      "title": "Xóa categories chưa có sách liên kết",
+      "method": "DELETE",
+      "url": "{{baseUrl}}/categories/{{categoryId}}",
+      "expectedStatus": 200,
+      "access": "staff"
+    },
+    {
+      "number": 9,
+      "id": "API-04",
+      "phase": "01 - Danh mục: tạo, sửa, xóa độc lập",
+      "title": "Xóa lại categories trả 404",
+      "method": "DELETE",
+      "url": "{{baseUrl}}/categories/{{categoryId}}",
+      "expectedStatus": 404,
+      "access": "staff"
+    },
+    {
+      "number": 10,
+      "id": "API-05",
+      "phase": "01 - Danh mục: tạo, sửa, xóa độc lập",
+      "title": "Danh sách authors",
+      "method": "GET",
+      "url": "{{baseUrl}}/authors",
+      "expectedStatus": 200,
+      "access": "public"
+    },
+    {
+      "number": 11,
+      "id": "API-06",
+      "phase": "01 - Danh mục: tạo, sửa, xóa độc lập",
+      "title": "Tạo authors",
+      "method": "POST",
+      "url": "{{baseUrl}}/authors",
+      "expectedStatus": 201,
+      "access": "staff"
+    },
+    {
+      "number": 12,
+      "id": "API-06",
+      "phase": "01 - Danh mục: tạo, sửa, xóa độc lập",
+      "title": "Tên authors trùng bị từ chối",
+      "method": "POST",
+      "url": "{{baseUrl}}/authors",
+      "expectedStatus": 409,
+      "access": "staff"
+    },
+    {
+      "number": 13,
+      "id": "API-07",
+      "phase": "01 - Danh mục: tạo, sửa, xóa độc lập",
+      "title": "Sửa authors",
+      "method": "PUT",
+      "url": "{{baseUrl}}/authors/{{authorId}}",
+      "expectedStatus": 200,
+      "access": "staff"
+    },
+    {
+      "number": 14,
+      "id": "API-08",
+      "phase": "01 - Danh mục: tạo, sửa, xóa độc lập",
+      "title": "Xóa authors chưa có sách liên kết",
+      "method": "DELETE",
+      "url": "{{baseUrl}}/authors/{{authorId}}",
+      "expectedStatus": 200,
+      "access": "staff"
+    },
+    {
+      "number": 15,
+      "id": "API-08",
+      "phase": "01 - Danh mục: tạo, sửa, xóa độc lập",
+      "title": "Xóa lại authors trả 404",
+      "method": "DELETE",
+      "url": "{{baseUrl}}/authors/{{authorId}}",
+      "expectedStatus": 404,
+      "access": "staff"
+    },
+    {
+      "number": 16,
+      "id": "API-09",
+      "phase": "01 - Danh mục: tạo, sửa, xóa độc lập",
+      "title": "Danh sách publishers",
+      "method": "GET",
+      "url": "{{baseUrl}}/publishers",
+      "expectedStatus": 200,
+      "access": "public"
+    },
+    {
+      "number": 17,
+      "id": "API-10",
+      "phase": "01 - Danh mục: tạo, sửa, xóa độc lập",
+      "title": "Tạo publishers",
+      "method": "POST",
+      "url": "{{baseUrl}}/publishers",
+      "expectedStatus": 201,
+      "access": "staff"
+    },
+    {
+      "number": 18,
+      "id": "API-10",
+      "phase": "01 - Danh mục: tạo, sửa, xóa độc lập",
+      "title": "Tên publishers trùng bị từ chối",
+      "method": "POST",
+      "url": "{{baseUrl}}/publishers",
+      "expectedStatus": 409,
+      "access": "staff"
+    },
+    {
+      "number": 19,
+      "id": "API-11",
+      "phase": "01 - Danh mục: tạo, sửa, xóa độc lập",
+      "title": "Sửa publishers",
+      "method": "PUT",
+      "url": "{{baseUrl}}/publishers/{{publisherId}}",
+      "expectedStatus": 200,
+      "access": "staff"
+    },
+    {
+      "number": 20,
+      "id": "API-12",
+      "phase": "01 - Danh mục: tạo, sửa, xóa độc lập",
+      "title": "Xóa publishers chưa có sách liên kết",
+      "method": "DELETE",
+      "url": "{{baseUrl}}/publishers/{{publisherId}}",
+      "expectedStatus": 200,
+      "access": "staff"
+    },
+    {
+      "number": 21,
+      "id": "API-12",
+      "phase": "01 - Danh mục: tạo, sửa, xóa độc lập",
+      "title": "Xóa lại publishers trả 404",
+      "method": "DELETE",
+      "url": "{{baseUrl}}/publishers/{{publisherId}}",
+      "expectedStatus": 404,
+      "access": "staff"
+    },
+    {
+      "number": 22,
+      "id": "API-04",
+      "phase": "01 - Danh mục: tạo, sửa, xóa độc lập",
+      "title": "Không xóa thể loại đang được sách tham chiếu",
+      "method": "DELETE",
+      "url": "{{baseUrl}}/categories/1",
+      "expectedStatus": 400,
+      "access": "staff"
+    },
+    {
+      "number": 23,
+      "id": "API-13",
+      "phase": "02 - Sách: quyền, CRUD, giá và nhập kho",
+      "title": "Tạo sách thiếu JWT",
+      "method": "POST",
+      "url": "{{baseUrl}}/books",
+      "expectedStatus": 401,
+      "access": "public"
+    },
+    {
+      "number": 24,
+      "id": "API-13",
+      "phase": "02 - Sách: quyền, CRUD, giá và nhập kho",
+      "title": "READER không được tạo sách",
+      "method": "POST",
+      "url": "{{baseUrl}}/books",
+      "expectedStatus": 403,
+      "access": "reader"
+    },
+    {
+      "number": 25,
+      "id": "API-13",
+      "phase": "02 - Sách: quyền, CRUD, giá và nhập kho",
+      "title": "Tạo sách A có 5 bản giấy",
+      "method": "POST",
+      "url": "{{baseUrl}}/books",
+      "expectedStatus": 201,
+      "access": "staff"
+    },
+    {
+      "number": 26,
+      "id": "API-13",
+      "phase": "02 - Sách: quyền, CRUD, giá và nhập kho",
+      "title": "Tạo sách B có 5 bản giấy",
+      "method": "POST",
+      "url": "{{baseUrl}}/books",
+      "expectedStatus": 201,
+      "access": "staff"
+    },
+    {
+      "number": 27,
+      "id": "API-13",
+      "phase": "02 - Sách: quyền, CRUD, giá và nhập kho",
+      "title": "ISBN trùng trả 409",
+      "method": "POST",
+      "url": "{{baseUrl}}/books",
+      "expectedStatus": 409,
+      "access": "staff"
+    },
+    {
+      "number": 28,
+      "id": "API-13",
+      "phase": "02 - Sách: quyền, CRUD, giá và nhập kho",
+      "title": "initialQuantity=0 không hợp lệ",
+      "method": "POST",
+      "url": "{{baseUrl}}/books",
+      "expectedStatus": 400,
+      "access": "staff"
+    },
+    {
+      "number": 29,
+      "id": "API-14",
+      "phase": "02 - Sách: quyền, CRUD, giá và nhập kho",
+      "title": "Tìm theo từ khóa và lọc danh mục",
+      "method": "GET",
+      "url": "{{baseUrl}}/books?keyword=PM%20Book&categoryId=1&publisherId=3&authorId=2&availableOnly=true&page=1&limit=100",
+      "expectedStatus": 200,
+      "access": "public"
+    },
+    {
+      "number": 30,
+      "id": "API-14",
+      "phase": "02 - Sách: quyền, CRUD, giá và nhập kho",
+      "title": "page=0 trả 400",
+      "method": "GET",
+      "url": "{{baseUrl}}/books?page=0",
+      "expectedStatus": 400,
+      "access": "public"
+    },
+    {
+      "number": 31,
+      "id": "API-15",
+      "phase": "02 - Sách: quyền, CRUD, giá và nhập kho",
+      "title": "Chi tiết sách A và các trường tính toán",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}",
+      "expectedStatus": 200,
+      "access": "public"
+    },
+    {
+      "number": 32,
+      "id": "API-15",
+      "phase": "02 - Sách: quyền, CRUD, giá và nhập kho",
+      "title": "Mã sách không tồn tại",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/2147483647",
+      "expectedStatus": 404,
+      "access": "public"
+    },
+    {
+      "number": 33,
+      "id": "API-16",
+      "phase": "02 - Sách: quyền, CRUD, giá và nhập kho",
+      "title": "Sửa metadata và giá thuê/cọc gốc",
+      "method": "PUT",
+      "url": "{{baseUrl}}/books/{{bookA}}",
+      "expectedStatus": 200,
+      "access": "staff"
+    },
+    {
+      "number": 34,
+      "id": "API-15",
+      "phase": "02 - Sách: quyền, CRUD, giá và nhập kho",
+      "title": "Giá mới đúng; metadata tăng Version",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}",
+      "expectedStatus": 200,
+      "access": "public"
+    },
+    {
+      "number": 35,
+      "id": "API-16",
+      "phase": "02 - Sách: quyền, CRUD, giá và nhập kho",
+      "title": "Không sửa kho bằng PUT sách",
+      "method": "PUT",
+      "url": "{{baseUrl}}/books/{{bookA}}",
+      "expectedStatus": 400,
+      "access": "staff"
+    },
+    {
+      "number": 36,
+      "id": "API-17",
+      "phase": "02 - Sách: quyền, CRUD, giá và nhập kho",
+      "title": "Nhập thêm 2 bản giấy",
+      "method": "POST",
+      "url": "{{baseUrl}}/books/{{bookA}}/restock",
+      "expectedStatus": 200,
+      "access": "staff"
+    },
+    {
+      "number": 37,
+      "id": "API-17",
+      "phase": "02 - Sách: quyền, CRUD, giá và nhập kho",
+      "title": "Nhập kho số âm bị từ chối",
+      "method": "POST",
+      "url": "{{baseUrl}}/books/{{bookA}}/restock",
+      "expectedStatus": 400,
+      "access": "staff"
+    },
+    {
+      "number": 38,
+      "id": "API-22",
+      "phase": "02 - Sách: quyền, CRUD, giá và nhập kho",
+      "title": "Log có INITIAL và RESTOCK",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/inventory-logs",
+      "expectedStatus": 200,
+      "access": "staff"
+    },
+    {
+      "number": 39,
+      "id": "API-15",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Lấy Version A trước reserve",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}",
+      "expectedStatus": 200,
+      "access": "public"
+    },
+    {
+      "number": 40,
+      "id": "API-15",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Lấy Version B trước reserve",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookB}}",
+      "expectedStatus": 200,
+      "access": "public"
+    },
+    {
+      "number": 41,
+      "id": "API-19",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Khóa nội bộ sai bị từ chối",
+      "method": "POST",
+      "url": "{{baseUrl}}/books/reserve-stock",
+      "expectedStatus": 401,
+      "access": "badInternal"
+    },
+    {
+      "number": 42,
+      "id": "API-19",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Giữ A=2 và B=1 trong một transaction",
+      "method": "POST",
+      "url": "{{baseUrl}}/books/reserve-stock",
+      "expectedStatus": 200,
+      "access": "internal"
+    },
+    {
+      "number": 43,
+      "id": "API-19",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Retry reserve không giữ thêm và trả snapshot cũ",
+      "method": "POST",
+      "url": "{{baseUrl}}/books/reserve-stock",
+      "expectedStatus": 200,
+      "access": "internal"
+    },
+    {
+      "number": 44,
+      "id": "API-19",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Cùng requestId khác nội dung trả 409",
+      "method": "POST",
+      "url": "{{baseUrl}}/books/reserve-stock",
+      "expectedStatus": 409,
+      "access": "internal"
+    },
+    {
+      "number": 45,
+      "id": "API-19",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Request mới dùng Version cũ trả 409",
+      "method": "POST",
+      "url": "{{baseUrl}}/books/reserve-stock",
+      "expectedStatus": 409,
+      "access": "internal"
+    },
+    {
+      "number": 46,
+      "id": "API-19",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "bookId trùng bị từ chối",
+      "method": "POST",
+      "url": "{{baseUrl}}/books/reserve-stock",
+      "expectedStatus": 400,
+      "access": "internal"
+    },
+    {
+      "number": 47,
+      "id": "API-15",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Giữ kho không trừ Available; AvailableToBorrow giảm",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}",
+      "expectedStatus": 200,
+      "access": "public"
+    },
+    {
+      "number": 48,
+      "id": "API-18",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Không ngừng lưu hành sách đang được giữ",
+      "method": "DELETE",
+      "url": "{{baseUrl}}/books/{{bookA}}",
+      "expectedStatus": 409,
+      "access": "staff"
+    },
+    {
+      "number": 49,
+      "id": "API-21",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "BORROW thiếu dòng B trả 409",
+      "method": "PATCH",
+      "url": "{{baseUrl}}/books/stock",
+      "expectedStatus": 409,
+      "access": "internal"
+    },
+    {
+      "number": 50,
+      "id": "LAB",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Tạo lỗi ghi log ở dòng B để thử rollback",
+      "method": "POST",
+      "url": "{{labUrl}}/__lab/fault",
+      "expectedStatus": 200,
+      "access": "lab"
+    },
+    {
+      "number": 51,
+      "id": "API-21",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Lỗi log B rollback toàn phiếu, trả 500",
+      "method": "PATCH",
+      "url": "{{baseUrl}}/books/stock",
+      "expectedStatus": 500,
+      "access": "internal"
+    },
+    {
+      "number": 52,
+      "id": "LAB",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Tắt lỗi ghi log",
+      "method": "POST",
+      "url": "{{labUrl}}/__lab/fault",
+      "expectedStatus": 200,
+      "access": "lab"
+    },
+    {
+      "number": 53,
+      "id": "API-15",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Dòng A đã rollback về tồn trước giao dịch",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}",
+      "expectedStatus": 200,
+      "access": "public"
+    },
+    {
+      "number": 54,
+      "id": "API-15",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Dòng B không bị xuất một phần",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookB}}",
+      "expectedStatus": 200,
+      "access": "public"
+    },
+    {
+      "number": 55,
+      "id": "API-21",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "BORROW đủ cả hai sách thành công",
+      "method": "PATCH",
+      "url": "{{baseUrl}}/books/stock",
+      "expectedStatus": 200,
+      "access": "internal"
+    },
+    {
+      "number": 56,
+      "id": "API-17",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Nhập kho sau commit để kiểm tra snapshot retry",
+      "method": "POST",
+      "url": "{{baseUrl}}/books/{{bookA}}/restock",
+      "expectedStatus": 200,
+      "access": "staff"
+    },
+    {
+      "number": 57,
+      "id": "API-21",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Retry BORROW trả đúng snapshot dù kho đã đổi",
+      "method": "PATCH",
+      "url": "{{baseUrl}}/books/stock",
+      "expectedStatus": 200,
+      "access": "internal"
+    },
+    {
+      "number": 58,
+      "id": "API-20",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Không release reservation đã COMMITTED",
+      "method": "POST",
+      "url": "{{baseUrl}}/books/release-stock",
+      "expectedStatus": 409,
+      "access": "internal"
+    },
+    {
+      "number": 59,
+      "id": "API-21",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "RETURN thiếu dòng B trả 409",
+      "method": "PATCH",
+      "url": "{{baseUrl}}/books/stock",
+      "expectedStatus": 409,
+      "access": "internal"
+    },
+    {
+      "number": 60,
+      "id": "API-21",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "RETURN không nhận số lượng âm",
+      "method": "PATCH",
+      "url": "{{baseUrl}}/books/stock",
+      "expectedStatus": 400,
+      "access": "internal"
+    },
+    {
+      "number": 61,
+      "id": "API-21",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "RETURN đủ hai sách; không kèm reservationId",
+      "method": "PATCH",
+      "url": "{{baseUrl}}/books/stock",
+      "expectedStatus": 200,
+      "access": "internal"
+    },
+    {
+      "number": 62,
+      "id": "API-21",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Retry RETURN không cộng kho lần hai",
+      "method": "PATCH",
+      "url": "{{baseUrl}}/books/stock",
+      "expectedStatus": 200,
+      "access": "internal"
+    },
+    {
+      "number": 63,
+      "id": "API-15",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Lấy Version hiện tại để giữ lần hai",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}",
+      "expectedStatus": 200,
+      "access": "public"
+    },
+    {
+      "number": 64,
+      "id": "API-19",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Giữ A một bản để thử release",
+      "method": "POST",
+      "url": "{{baseUrl}}/books/reserve-stock",
+      "expectedStatus": 200,
+      "access": "internal"
+    },
+    {
+      "number": 65,
+      "id": "API-20",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Nhả giữ chỗ HELD",
+      "method": "POST",
+      "url": "{{baseUrl}}/books/release-stock",
+      "expectedStatus": 200,
+      "access": "internal"
+    },
+    {
+      "number": 66,
+      "id": "API-20",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Retry release không nhả lần hai",
+      "method": "POST",
+      "url": "{{baseUrl}}/books/release-stock",
+      "expectedStatus": 200,
+      "access": "internal"
+    },
+    {
+      "number": 67,
+      "id": "API-15",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Lấy Version cho giữ chỗ sẽ hết hạn",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}",
+      "expectedStatus": 200,
+      "access": "public"
+    },
+    {
+      "number": 68,
+      "id": "API-19",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Tạo giữ chỗ cho bài test hết hạn",
+      "method": "POST",
+      "url": "{{baseUrl}}/books/reserve-stock",
+      "expectedStatus": 200,
+      "access": "internal"
+    },
+    {
+      "number": 69,
+      "id": "LAB",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Đẩy reservation vào quá khứ và chạy job expire",
+      "method": "POST",
+      "url": "{{labUrl}}/__lab/expire",
+      "expectedStatus": 200,
+      "access": "lab"
+    },
+    {
+      "number": 70,
+      "id": "API-20",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Release reservation hết hạn trả EXPIRED, không nhả thêm",
+      "method": "POST",
+      "url": "{{baseUrl}}/books/release-stock",
+      "expectedStatus": 200,
+      "access": "internal"
+    },
+    {
+      "number": 71,
+      "id": "API-15",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Kho A trở lại 8/8, không còn giữ",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}",
+      "expectedStatus": 200,
+      "access": "public"
+    },
+    {
+      "number": 72,
+      "id": "API-22",
+      "phase": "03 - Giữ, xuất, trả và nhả kho toàn phiếu",
+      "title": "Log BORROW của phiếu chỉ có một lần",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/inventory-logs?type=BORROW",
+      "expectedStatus": 200,
+      "access": "staff"
+    },
+    {
+      "number": 73,
+      "id": "API-23",
+      "phase": "04 - Đánh giá và kiểm duyệt",
+      "title": "Độc giả gửi đánh giá 5 sao",
+      "method": "POST",
+      "url": "{{baseUrl}}/books/{{bookA}}/reviews",
+      "expectedStatus": 200,
+      "access": "reader"
+    },
+    {
+      "number": 74,
+      "id": "API-23",
+      "phase": "04 - Đánh giá và kiểm duyệt",
+      "title": "Rating ngoài 1..5 trả 400",
+      "method": "POST",
+      "url": "{{baseUrl}}/books/{{bookA}}/reviews",
+      "expectedStatus": 400,
+      "access": "reader"
+    },
+    {
+      "number": 75,
+      "id": "API-24",
+      "phase": "04 - Đánh giá và kiểm duyệt",
+      "title": "Danh sách công khai và điểm trung bình",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/reviews",
+      "expectedStatus": 200,
+      "access": "public"
+    },
+    {
+      "number": 76,
+      "id": "API-26",
+      "phase": "04 - Đánh giá và kiểm duyệt",
+      "title": "READER không được ẩn đánh giá",
+      "method": "PATCH",
+      "url": "{{baseUrl}}/books/{{bookA}}/review/{{reviewId}}/hide",
+      "expectedStatus": 403,
+      "access": "reader"
+    },
+    {
+      "number": 77,
+      "id": "API-26",
+      "phase": "04 - Đánh giá và kiểm duyệt",
+      "title": "Thủ thư ẩn đánh giá",
+      "method": "PATCH",
+      "url": "{{baseUrl}}/books/{{bookA}}/review/{{reviewId}}/hide",
+      "expectedStatus": 200,
+      "access": "staff"
+    },
+    {
+      "number": 78,
+      "id": "API-24",
+      "phase": "04 - Đánh giá và kiểm duyệt",
+      "title": "Đánh giá ẩn không tính điểm công khai",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/reviews",
+      "expectedStatus": 200,
+      "access": "public"
+    },
+    {
+      "number": 79,
+      "id": "API-25",
+      "phase": "04 - Đánh giá và kiểm duyệt",
+      "title": "Thủ thư xem đánh giá ẩn",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/reviews/moderation?isHidden=true",
+      "expectedStatus": 200,
+      "access": "staff"
+    },
+    {
+      "number": 80,
+      "id": "API-25",
+      "phase": "04 - Đánh giá và kiểm duyệt",
+      "title": "READER không được xem moderation",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/reviews/moderation",
+      "expectedStatus": 403,
+      "access": "reader"
+    },
+    {
+      "number": 81,
+      "id": "API-23",
+      "phase": "04 - Đánh giá và kiểm duyệt",
+      "title": "Sửa đánh giá đã ẩn vẫn giữ trạng thái ẩn",
+      "method": "POST",
+      "url": "{{baseUrl}}/books/{{bookA}}/reviews",
+      "expectedStatus": 200,
+      "access": "reader"
+    },
+    {
+      "number": 82,
+      "id": "API-26",
+      "phase": "04 - Đánh giá và kiểm duyệt",
+      "title": "Không sửa trạng thái review thuộc sách khác",
+      "method": "PATCH",
+      "url": "{{baseUrl}}/books/{{bookB}}/review/{{reviewId}}/hide",
+      "expectedStatus": 404,
+      "access": "staff"
+    },
+    {
+      "number": 83,
+      "id": "API-26",
+      "phase": "04 - Đánh giá và kiểm duyệt",
+      "title": "Bỏ ẩn đánh giá",
+      "method": "PATCH",
+      "url": "{{baseUrl}}/books/{{bookA}}/review/{{reviewId}}/hide",
+      "expectedStatus": 200,
+      "access": "staff"
+    },
+    {
+      "number": 84,
+      "id": "API-24",
+      "phase": "04 - Đánh giá và kiểm duyệt",
+      "title": "Điểm công khai mới là 4 sao",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/reviews",
+      "expectedStatus": 200,
+      "access": "public"
+    },
+    {
+      "number": 85,
+      "id": "API-27",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "READER không được upload Ebook",
+      "method": "PUT",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook",
+      "expectedStatus": 403,
+      "access": "reader"
+    },
+    {
+      "number": 86,
+      "id": "API-27",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "File hỏng trả 400",
+      "method": "PUT",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook",
+      "expectedStatus": 400,
+      "access": "staff"
+    },
+    {
+      "number": 87,
+      "id": "API-27",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "File lớn hơn 50 MiB trả 413",
+      "method": "PUT",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook",
+      "expectedStatus": 413,
+      "access": "staff"
+    },
+    {
+      "number": 88,
+      "id": "API-27",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Tạo Ebook VIP 20 trang",
+      "method": "PUT",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook",
+      "expectedStatus": 201,
+      "access": "staff"
+    },
+    {
+      "number": 89,
+      "id": "API-14",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Lọc sách có Ebook VIP",
+      "method": "GET",
+      "url": "{{baseUrl}}/books?hasEbook=true&ebookAccessLevel=VIP&limit=100",
+      "expectedStatus": 200,
+      "access": "public"
+    },
+    {
+      "number": 90,
+      "id": "API-14",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Bộ lọc Ebook mâu thuẫn trả 400",
+      "method": "GET",
+      "url": "{{baseUrl}}/books?hasEbook=false&ebookAccessLevel=VIP",
+      "expectedStatus": 400,
+      "access": "public"
+    },
+    {
+      "number": 91,
+      "id": "API-29",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Chưa đọc: data=null và resumePage=1",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook/progress",
+      "expectedStatus": 200,
+      "access": "reader"
+    },
+    {
+      "number": 92,
+      "id": "API-28",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Thiếu UUID phiên đọc trả 400",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook/read?page=1",
+      "expectedStatus": 400,
+      "access": "reader"
+    },
+    {
+      "number": 93,
+      "id": "API-28",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "FREE bị chặn trang 3, giới hạn đọc thử 2",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook/read?page=3",
+      "expectedStatus": 403,
+      "access": "reader"
+    },
+    {
+      "number": 94,
+      "id": "API-34",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Trang bị chặn không tạo lượt đọc",
+      "method": "GET",
+      "url": "{{baseUrl}}/internal/stats/reads?from={{from}}&to={{to}}&granularity=day&bookId={{bookA}}",
+      "expectedStatus": 200,
+      "access": "internal"
+    },
+    {
+      "number": 95,
+      "id": "API-28",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "FREE đọc trang 1 thành công",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook/read?page=1",
+      "expectedStatus": 200,
+      "access": "reader"
+    },
+    {
+      "number": 96,
+      "id": "API-28",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Chuyển trang 2 giữ nguyên SessionId",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook/read?page=2",
+      "expectedStatus": 200,
+      "access": "reader"
+    },
+    {
+      "number": 97,
+      "id": "API-30",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Lưu bookmark bằng tiến độ trang 2",
+      "method": "PUT",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook/progress",
+      "expectedStatus": 200,
+      "access": "reader"
+    },
+    {
+      "number": 98,
+      "id": "API-29",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Tiến độ của chính độc giả hiện tại",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook/progress",
+      "expectedStatus": 200,
+      "access": "reader"
+    },
+    {
+      "number": 99,
+      "id": "API-34",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Chuyển trang và PUT progress vẫn chỉ 1 lượt",
+      "method": "GET",
+      "url": "{{baseUrl}}/internal/stats/reads?from={{from}}&to={{to}}&granularity=day&bookId={{bookA}}",
+      "expectedStatus": 200,
+      "access": "internal"
+    },
+    {
+      "number": 100,
+      "id": "API-28",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "User khác không được dùng UUID của user 3",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook/read?page=1",
+      "expectedStatus": 409,
+      "access": "vip"
+    },
+    {
+      "number": 101,
+      "id": "API-28",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "VIP còn hạn được đọc trang 20",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook/read?page=20",
+      "expectedStatus": 200,
+      "access": "vip"
+    },
+    {
+      "number": 102,
+      "id": "API-31",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Lịch sử đọc của độc giả",
+      "method": "GET",
+      "url": "{{baseUrl}}/me/reading-history?page=1&limit=100",
+      "expectedStatus": 200,
+      "access": "reader"
+    },
+    {
+      "number": 103,
+      "id": "API-34",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Hai người đọc có 1 FREE và 1 VIP",
+      "method": "GET",
+      "url": "{{baseUrl}}/internal/stats/reads?from={{from}}&to={{to}}&granularity=day&bookId={{bookA}}",
+      "expectedStatus": 200,
+      "access": "internal"
+    },
+    {
+      "number": 104,
+      "id": "LAB",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Nâng user 3 lên VIP trong service giả lập",
+      "method": "POST",
+      "url": "{{labUrl}}/__lab/state",
+      "expectedStatus": 200,
+      "access": "lab"
+    },
+    {
+      "number": 105,
+      "id": "API-28",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Cùng tài khoản đã VIP mở phiên mới ở trang 10",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook/read?page=10",
+      "expectedStatus": 200,
+      "access": "reader"
+    },
+    {
+      "number": 106,
+      "id": "LAB",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Cho VIP user 3 hết hạn",
+      "method": "POST",
+      "url": "{{labUrl}}/__lab/state",
+      "expectedStatus": 200,
+      "access": "lab"
+    },
+    {
+      "number": 107,
+      "id": "API-29",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "VIP hết hạn: giữ vị trí 10 nhưng resumePage=2",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook/progress",
+      "expectedStatus": 200,
+      "access": "reader"
+    },
+    {
+      "number": 108,
+      "id": "LAB",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Khóa tài khoản tại User Service",
+      "method": "POST",
+      "url": "{{labUrl}}/__lab/state",
+      "expectedStatus": 200,
+      "access": "lab"
+    },
+    {
+      "number": 109,
+      "id": "API-28",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "JWT còn hạn nhưng tài khoản bị khóa vẫn trả 403",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook/read?page=1",
+      "expectedStatus": 403,
+      "access": "reader"
+    },
+    {
+      "number": 110,
+      "id": "LAB",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Khôi phục tài khoản FREE",
+      "method": "POST",
+      "url": "{{labUrl}}/__lab/state",
+      "expectedStatus": 200,
+      "access": "lab"
+    },
+    {
+      "number": 111,
+      "id": "LAB",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Mô phỏng User Service không hoạt động",
+      "method": "POST",
+      "url": "{{labUrl}}/__lab/state",
+      "expectedStatus": 200,
+      "access": "lab"
+    },
+    {
+      "number": 112,
+      "id": "API-28",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Không xác minh được User thì trả 503",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook/read?page=1",
+      "expectedStatus": 503,
+      "access": "reader"
+    },
+    {
+      "number": 113,
+      "id": "LAB",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Khôi phục User; tắt Admin",
+      "method": "POST",
+      "url": "{{labUrl}}/__lab/state",
+      "expectedStatus": 200,
+      "access": "lab"
+    },
+    {
+      "number": 114,
+      "id": "API-29",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Cần policy mà Admin lỗi thì trả 503",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook/progress",
+      "expectedStatus": 503,
+      "access": "reader"
+    },
+    {
+      "number": 115,
+      "id": "API-27",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Đổi quyền sang Ebook FREE, không thay file",
+      "method": "PUT",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook",
+      "expectedStatus": 200,
+      "access": "staff"
+    },
+    {
+      "number": 116,
+      "id": "API-28",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Ebook FREE đọc toàn bộ dù Admin đang tắt",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook/read?page=20",
+      "expectedStatus": 200,
+      "access": "reader"
+    },
+    {
+      "number": 117,
+      "id": "LAB",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Khôi phục Admin, đặt tỷ lệ đọc thử 0%",
+      "method": "POST",
+      "url": "{{labUrl}}/__lab/state",
+      "expectedStatus": 200,
+      "access": "lab"
+    },
+    {
+      "number": 118,
+      "id": "API-27",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Đổi quyền lại Ebook VIP",
+      "method": "PUT",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook",
+      "expectedStatus": 200,
+      "access": "staff"
+    },
+    {
+      "number": 119,
+      "id": "API-29",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Tỷ lệ 0% trả resumePage=null",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook/progress",
+      "expectedStatus": 200,
+      "access": "reader"
+    },
+    {
+      "number": 120,
+      "id": "API-28",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Tỷ lệ 0% không cấp cả trang 1",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook/read?page=1",
+      "expectedStatus": 403,
+      "access": "reader"
+    },
+    {
+      "number": 121,
+      "id": "LAB",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Thử cấu hình đọc thử 50%",
+      "method": "POST",
+      "url": "{{labUrl}}/__lab/state",
+      "expectedStatus": 200,
+      "access": "lab"
+    },
+    {
+      "number": 122,
+      "id": "API-28",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "FREE đọc được trang 10/20 khi policy là 50%",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook/read?page=10",
+      "expectedStatus": 200,
+      "access": "reader"
+    },
+    {
+      "number": 123,
+      "id": "API-27",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Thay PDF mới 6 trang, FileVersion tăng 2",
+      "method": "PUT",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook",
+      "expectedStatus": 200,
+      "access": "staff"
+    },
+    {
+      "number": 124,
+      "id": "API-29",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Tiến độ cũ được đánh dấu needsRestart",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook/progress",
+      "expectedStatus": 200,
+      "access": "reader"
+    },
+    {
+      "number": 125,
+      "id": "API-30",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Không lưu tiến độ của phiên bản cũ",
+      "method": "PUT",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook/progress",
+      "expectedStatus": 409,
+      "access": "reader"
+    },
+    {
+      "number": 126,
+      "id": "API-28",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Không dùng UUID bản 1 để đọc bản 2",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook/read?page=1",
+      "expectedStatus": 409,
+      "access": "reader"
+    },
+    {
+      "number": 127,
+      "id": "API-28",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Đọc bản mới bằng UUID mới; thử trang 2/6",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook/read?page=2",
+      "expectedStatus": 200,
+      "access": "reader"
+    },
+    {
+      "number": 128,
+      "id": "API-29",
+      "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
+      "title": "Tiến độ bản mới đặt lại maxPageRead=2",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook/progress",
+      "expectedStatus": 200,
+      "access": "reader"
+    },
+    {
+      "number": 129,
+      "id": "API-33",
+      "phase": "06 - Thống kê và gỡ Ebook giữ lượt đọc",
+      "title": "Thống kê sách bằng khóa nội bộ",
+      "method": "GET",
+      "url": "{{baseUrl}}/internal/stats/books",
+      "expectedStatus": 200,
+      "access": "internal"
+    },
+    {
+      "number": 130,
+      "id": "API-33",
+      "phase": "06 - Thống kê và gỡ Ebook giữ lượt đọc",
+      "title": "ADMIN JWT cũng được xem thống kê sách",
+      "method": "GET",
+      "url": "{{baseUrl}}/internal/stats/books",
+      "expectedStatus": 200,
+      "access": "admin"
+    },
+    {
+      "number": 131,
+      "id": "API-33",
+      "phase": "06 - Thống kê và gỡ Ebook giữ lượt đọc",
+      "title": "READER không được xem thống kê sách",
+      "method": "GET",
+      "url": "{{baseUrl}}/internal/stats/books",
+      "expectedStatus": 403,
+      "access": "reader"
+    },
+    {
+      "number": 132,
+      "id": "API-34",
+      "phase": "06 - Thống kê và gỡ Ebook giữ lượt đọc",
+      "title": "Thống kê sách A: 6 phiên, 2 người đọc, FREE=4 VIP=2",
+      "method": "GET",
+      "url": "{{baseUrl}}/internal/stats/reads?from={{from}}&to={{to}}&granularity=day&bookId={{bookA}}",
+      "expectedStatus": 200,
+      "access": "internal"
+    },
+    {
+      "number": 133,
+      "id": "API-34",
+      "phase": "06 - Thống kê và gỡ Ebook giữ lượt đọc",
+      "title": "Thống kê tuần cũng có tổng 6 lượt",
+      "method": "GET",
+      "url": "{{baseUrl}}/internal/stats/reads?from={{from}}&to={{to}}&granularity=week&bookId={{bookA}}",
+      "expectedStatus": 200,
+      "access": "internal"
+    },
+    {
+      "number": 134,
+      "id": "API-34",
+      "phase": "06 - Thống kê và gỡ Ebook giữ lượt đọc",
+      "title": "Khoảng thời gian rỗng vẫn có kỳ 0",
+      "method": "GET",
+      "url": "{{baseUrl}}/internal/stats/reads?from=2000-01-01T00:00:00Z&to=2000-01-03T00:00:00Z&granularity=day&bookId={{bookA}}",
+      "expectedStatus": 200,
+      "access": "internal"
+    },
+    {
+      "number": 135,
+      "id": "API-34",
+      "phase": "06 - Thống kê và gỡ Ebook giữ lượt đọc",
+      "title": "Thiếu khoảng thời gian trả 400",
+      "method": "GET",
+      "url": "{{baseUrl}}/internal/stats/reads?granularity=day",
+      "expectedStatus": 400,
+      "access": "internal"
+    },
+    {
+      "number": 136,
+      "id": "API-34",
+      "phase": "06 - Thống kê và gỡ Ebook giữ lượt đọc",
+      "title": "Không có khóa nội bộ không được xem lượt đọc",
+      "method": "GET",
+      "url": "{{baseUrl}}/internal/stats/reads?from={{from}}&to={{to}}&granularity=day&bookId={{bookA}}",
+      "expectedStatus": 401,
+      "access": "public"
+    },
+    {
+      "number": 137,
+      "id": "API-32",
+      "phase": "06 - Thống kê và gỡ Ebook giữ lượt đọc",
+      "title": "Gỡ Ebook khỏi sách giấy",
+      "method": "DELETE",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook",
+      "expectedStatus": 200,
+      "access": "staff"
+    },
+    {
+      "number": 138,
+      "id": "API-15",
+      "phase": "06 - Thống kê và gỡ Ebook giữ lượt đọc",
+      "title": "Sách giấy vẫn còn sau gỡ Ebook",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}",
+      "expectedStatus": 200,
+      "access": "public"
+    },
+    {
+      "number": 139,
+      "id": "API-28",
+      "phase": "06 - Thống kê và gỡ Ebook giữ lượt đọc",
+      "title": "Nội dung Ebook đã gỡ trả 404",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/ebook/read?page=1",
+      "expectedStatus": 404,
+      "access": "reader"
+    },
+    {
+      "number": 140,
+      "id": "API-31",
+      "phase": "06 - Thống kê và gỡ Ebook giữ lượt đọc",
+      "title": "Tiến độ Ebook bị gỡ không còn trong lịch sử",
+      "method": "GET",
+      "url": "{{baseUrl}}/me/reading-history?limit=100",
+      "expectedStatus": 200,
+      "access": "reader"
+    },
+    {
+      "number": 141,
+      "id": "API-34",
+      "phase": "06 - Thống kê và gỡ Ebook giữ lượt đọc",
+      "title": "Gỡ Ebook vẫn giữ đủ 6 phiên đọc",
+      "method": "GET",
+      "url": "{{baseUrl}}/internal/stats/reads?from={{from}}&to={{to}}&granularity=day&bookId={{bookA}}",
+      "expectedStatus": 200,
+      "access": "internal"
+    },
+    {
+      "number": 142,
+      "id": "API-18",
+      "phase": "07 - Ngừng lưu hành và đối soát sau cùng",
+      "title": "Ngừng lưu hành sách A khi đã trả/nhả hết",
+      "method": "DELETE",
+      "url": "{{baseUrl}}/books/{{bookA}}",
+      "expectedStatus": 200,
+      "access": "staff"
+    },
+    {
+      "number": 143,
+      "id": "API-18",
+      "phase": "07 - Ngừng lưu hành và đối soát sau cùng",
+      "title": "Ngừng lưu hành sách B khi đã trả/nhả hết",
+      "method": "DELETE",
+      "url": "{{baseUrl}}/books/{{bookB}}",
+      "expectedStatus": 200,
+      "access": "staff"
+    },
+    {
+      "number": 144,
+      "id": "API-15",
+      "phase": "07 - Ngừng lưu hành và đối soát sau cùng",
+      "title": "Sách ngừng lưu hành không xem công khai được",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}",
+      "expectedStatus": 404,
+      "access": "public"
+    },
+    {
+      "number": 145,
+      "id": "API-22",
+      "phase": "07 - Ngừng lưu hành và đối soát sau cùng",
+      "title": "Lịch sử kho vẫn còn để đối soát",
+      "method": "GET",
+      "url": "{{baseUrl}}/books/{{bookA}}/inventory-logs",
+      "expectedStatus": 200,
+      "access": "staff"
+    },
+    {
+      "number": 146,
+      "id": "API-33",
+      "phase": "07 - Ngừng lưu hành và đối soát sau cùng",
+      "title": "Thống kê ACTIVE quay lại 10 đầu sách seed",
+      "method": "GET",
+      "url": "{{baseUrl}}/internal/stats/books",
+      "expectedStatus": 200,
+      "access": "internal"
+    },
+    {
+      "number": 147,
+      "id": "API-34",
+      "phase": "07 - Ngừng lưu hành và đối soát sau cùng",
+      "title": "Ngừng lưu hành vẫn giữ thống kê đọc lịch sử",
+      "method": "GET",
+      "url": "{{baseUrl}}/internal/stats/reads?from={{from}}&to={{to}}&granularity=day&bookId={{bookA}}",
+      "expectedStatus": 200,
+      "access": "internal"
+    }
+  ]
+}

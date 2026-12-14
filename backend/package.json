@@ -12,6 +12,9 @@
     "dev": "node --watch src/server.js",
     "setup": "node scripts/setup.js",
     "db:check": "node scripts/check-db.js",
+    "db:migrate": "node scripts/migrate.js",
+    "postman:lab": "node scripts/postman-lab.js",
+    "postman:stop": "node scripts/postman-stop.js",
     "test": "node --test --test-concurrency=1 test/api.test.js",
     "token:dev": "node scripts/dev-token.js"
   },
@@ -21,6 +24,8 @@
     "express": "^5.3.0",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
+    "pdf-lib": "^1.17.1",
     "pg": "^8.23.1",
     "swagger-ui-express": "^5.0.1",
     "zod": "^4.6.7"

@@ -1,6 +1,6 @@
 # Library Book Service
 
-Backend Node.js + Express 5 cho thành viên 2, sở hữu PostgreSQL BookDB. Triển khai 24 API quản lý sách, tác giả, thể loại, nhà xuất bản, đánh giá, tồn kho và thống kê.
+Backend Node.js + Express 5 cho thành viên 2, sở hữu PostgreSQL BookDB. Triển khai 34 API quản lý sách, danh mục, đánh giá, kho trọn phiếu, Ebook, tiến độ/lượt đọc và thống kê.
 
 ## Chạy backend
 
@@ -8,6 +8,7 @@ Backend Node.js + Express 5 cho thành viên 2, sở hữu PostgreSQL BookDB. Tr
 cd backend
 npm ci
 npm run setup
+npm run db:migrate
 npm run db:check
 npm run dev
 ```
@@ -19,7 +20,7 @@ Cấu hình database qua `backend/.env` trên máy của bạn. File này không
 - API: `/api/books`, `/api/categories`, `/api/authors`, `/api/publishers`.
 - Hỗ trợ thêm base path `/api/v1`.
 
-Xem [hướng dẫn đầy đủ, payload và phân quyền](backend/README.md).
+Xem [hướng dẫn đầy đủ, payload và phân quyền](backend/README.md). User/Admin chưa có URL thực tế: để trống USER_SERVICE_URL và ADMIN_SERVICE_URL; API cần xác minh quyền đọc trả 503 cho đến khi cấu hình được hai dịch vụ. Dịch vụ giả lập chỉ có trong kiểm thử.
 
 ## Kiểm thử
 
@@ -30,4 +31,4 @@ npm test
 
 Bộ kiểm thử tạo PostgreSQL cluster tạm độc lập, sử dụng script tại `backend/sql`, kiểm tra HTTP và dọn cluster khi kết thúc. Cần PostgreSQL binaries; đặt biến `PG_BIN` nếu PostgreSQL không ở đường dẫn mặc định. Kiểm thử không sử dụng BookDB hiện có hoặc thông tin kết nối trong `.env`.
 
-Các script SQL có lệnh xóa bảng: chỉ dùng để khởi tạo database mới hoặc trong môi trường kiểm thử riêng.
+Script schema BookDB.sql có lệnh xóa bảng: chỉ dùng để khởi tạo database mới hoặc trong môi trường kiểm thử riêng. Database hiện có dùng npm run db:migrate, tự xuất bản sao lưu trước khi nâng cấp lên 12 bảng và giữ nguyên dữ liệu gốc.

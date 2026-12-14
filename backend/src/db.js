@@ -35,6 +35,14 @@ export async function checkDatabase(pool) {
     (SELECT count(*)::int FROM publishers) AS publishers,
     (SELECT count(*)::int FROM bookauthors) AS "bookAuthors",
     (SELECT count(*)::int FROM reviews) AS reviews,
-    (SELECT count(*)::int FROM inventorylogs) AS "inventoryLogs"`);
+    (SELECT count(*)::int FROM inventorylogs) AS "inventoryLogs",
+    (SELECT count(*)::int FROM ebookfiles) AS "ebookFiles",
+    (SELECT count(*)::int FROM readingprogress) AS "readingProgress",
+    (SELECT count(*)::int FROM readingsessions) AS "readingSessions",
+    (SELECT count(*)::int FROM stockreservations) AS "stockReservations",
+    (SELECT count(*)::int FROM stockreservationitems) AS "stockReservationItems"`);
+  await pool.query('SELECT reservedquantity,version,rentalprice,depositprice FROM books LIMIT 0');
+  await pool.query('SELECT operationresult FROM inventorylogs LIMIT 0');
+  await pool.query('SELECT reserveresult FROM stockreservations LIMIT 0');
   return result.rows[0];
 }

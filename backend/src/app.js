@@ -9,8 +9,9 @@ import { openapi } from './openapi.js';
 export function createApp({pool,config}) {
   const app=express();
   app.disable('x-powered-by');
+  app.disable('etag');
   app.use(helmet({contentSecurityPolicy:false}));
-  app.use(cors({origin:config.corsOrigins}));
+  app.use(cors({origin:config.corsOrigins,exposedHeaders:['X-Ebook-Page','X-Ebook-Total-Pages','X-Ebook-File-Version','X-Ebook-Preview-Pages','X-Reading-Session-Id']}));
   app.use(express.json({limit:'256kb'}));
   app.get('/health',async(req,res)=>{
     try { await pool.query('SELECT 1'); res.json({success:true,service:'book-service',database:'connected'}); }

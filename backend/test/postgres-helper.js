@@ -21,7 +21,16 @@ export async function startTestPostgres() {
   let pool,started=false;
   async function stop() {
     if(pool) await pool.end();
-    if(started) { await run('pg_ctl',['-D',data,'-m','fast','-w','stop']); started=false; }
+    if(started) {
+      try {await run('pg_ctl',['-D',data,'-m','fast','-w','stop']);}
+      catch(error) {
+        // Windows Ctrl+C can also stop the child PostgreSQL process. Only
+        // tolerate an already-stopped cluster; never delete an active data dir.
+        try {await readFile(path.join(data,'postmaster.pid'));throw error;}
+        catch(check){if(check.code!=='ENOENT')throw check;}
+      }
+      started=false;
+    }
     const resolved=path.resolve(root);
     if(path.dirname(resolved)!==path.resolve(tmpdir()) || !path.basename(resolved).startsWith('book-service-test-')) throw new Error('Unexpected test directory');
     await rm(resolved,{recursive:true,force:true});

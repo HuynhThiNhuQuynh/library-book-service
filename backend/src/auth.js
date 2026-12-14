@@ -14,7 +14,7 @@ export function authentication(config) {
     if (!claims || typeof claims !== 'object' || !Number.isFinite(claims.exp)) throw new ApiError(401, 'Token phải có hạn sử dụng.');
     const userId = Number(claims.sub ?? claims.userId ?? claims.id);
     if (!Number.isInteger(userId) || userId < 1 || userId > 2147483647) throw new ApiError(401, 'Token thiếu mã người dùng hợp lệ.');
-    if (claims.status === 'BANNED') throw new ApiError(403, 'Tài khoản đã bị khóa.');
+    if (claims.status !== undefined && claims.status !== 'ACTIVE') throw new ApiError(403, 'Tài khoản không hoạt động.');
     req.user = { id: userId, role: claims.role };
     next();
   };
@@ -23,8 +23,9 @@ export function authentication(config) {
     next();
   };
   const internalValid = req => {
-    const actual = Buffer.from(req.get('X-Internal-Service-Token') || '');
-    const expected = Buffer.from(config.internalToken);
+    // The agreed header takes precedence; keep the old header for existing callers.
+    const actual = Buffer.from(req.get('X-Internal-Api-Key') ?? req.get('X-Internal-Service-Token') ?? '');
+    const expected = Buffer.from(config.internalToken || '');
     return expected.length > 0 && actual.length === expected.length && timingSafeEqual(actual, expected);
   };
   const internal = (req, res, next) => {

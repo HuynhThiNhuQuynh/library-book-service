@@ -18,7 +18,11 @@ const password=await secretRl.question('');
 secretRl.close();process.stdout.write('\n');
 const values={NODE_ENV:'development',HOST:'127.0.0.1',PORT:'3002',DB_HOST:host,DB_PORT:port,DB_NAME:database,DB_USER:user,DB_PASSWORD:password || existing.DB_PASSWORD || '',DB_SSL:'false',
   JWT_ISSUER:existing.JWT_ISSUER || 'library-user-service',JWT_AUDIENCE:existing.JWT_AUDIENCE || 'library-services',
-  JWT_SECRET:existing.JWT_SECRET || randomBytes(48).toString('hex'),INTERNAL_SERVICE_TOKEN:existing.INTERNAL_SERVICE_TOKEN || randomBytes(48).toString('hex'),
+  JWT_SECRET:existing.JWT_SECRET || randomBytes(48).toString('hex'),INTERNAL_API_KEY:existing.INTERNAL_API_KEY || existing.INTERNAL_SERVICE_TOKEN || randomBytes(48).toString('hex'),
+  INTERNAL_SERVICE_TOKEN:existing.INTERNAL_SERVICE_TOKEN || '',
+  USER_SERVICE_URL:existing.USER_SERVICE_URL || '',ADMIN_SERVICE_URL:existing.ADMIN_SERVICE_URL || '',
+  USER_SERVICE_API_KEY:existing.USER_SERVICE_API_KEY || '',ADMIN_SERVICE_API_KEY:existing.ADMIN_SERVICE_API_KEY || '',
+  SERVICE_TIMEOUT_MS:existing.SERVICE_TIMEOUT_MS || '5000',EBOOK_STORAGE_DIR:existing.EBOOK_STORAGE_DIR || 'storage/ebooks',RESERVATION_TTL_SECONDS:existing.RESERVATION_TTL_SECONDS || '0',
   CORS_ORIGINS:existing.CORS_ORIGINS || 'http://localhost:5173,http://localhost:3000'};
 // Single quoted dotenv values preserve # and backslashes in passwords.
 for(const value of Object.values(values)) if(/[\r\n']/.test(value)) throw new Error('Giá trị chứa dấu nháy đơn hoặc xuống dòng: hãy cấu hình .env trực tiếp.');

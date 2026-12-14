@@ -1,2 +1,6 @@
 node_modules/
 .env
+backend/storage/
+backend/backups/
+backend/postman/.local/
+backend/postman/files/too-large.pdf
