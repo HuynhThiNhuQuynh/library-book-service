@@ -21,8 +21,8 @@ export function createApp({pool,config}) {
     app.get('/openapi.json',(req,res)=>res.json(openapi));
     app.use('/docs',swaggerUi.serve,swaggerUi.setup(openapi));
   }
-  app.use('/api',apiRouter(pool,config));
   app.use('/api/v1',apiRouter(pool,config));
+  app.use('/api',apiRouter(pool,config));
   app.use((req,res)=>res.status(404).json({success:false,message:'API không tồn tại.'}));
   app.use(errorHandler);
   return app;

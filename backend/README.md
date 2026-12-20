@@ -23,25 +23,24 @@ Swagger: http://127.0.0.1:3002/docs ; OpenAPI: /openapi.json (môi trường ngo
 
 ## Cấu hình và xác thực
 
-Giữ cấu hình DB_* và JWT trong .env. Không commit .env, thư mục file riêng hoặc dump database. JWT vẫn kiểm tra HS256, issuer, audience, exp và vai trò; cần thống nhất khóa/cấu hình với User Service khi tích hợp.
+Book dùng JWT **RS256** với public key chính thức, issuer `urn:library:user-service`, audience `library-api`, header `kid=user-access-v1`, `typ=at+jwt`, claims sub/sid/iat/exp và dung sai 30 giây. Mỗi request bảo vệ gọi introspection của User bằng form, không cache; roles hiện tại lấy từ UserDB, không từ JWT.
 
 | Biến | Ý nghĩa |
 | --- | --- |
-| USER_SERVICE_URL | Origin thực tế của User Service, ví dụ http://localhost:3001; không tự giả định cổng |
-| ADMIN_SERVICE_URL | Origin thực tế của Admin Service |
-| INTERNAL_API_KEY | Khóa chuẩn của các API nội bộ; hỗ trợ INTERNAL_SERVICE_TOKEN cũ nếu chưa đặt khóa mới |
-| USER_SERVICE_API_KEY / ADMIN_SERVICE_API_KEY | Khóa gọi từng dịch vụ; để trống dùng khóa nội bộ chung |
-| SERVICE_TIMEOUT_MS | Timeout gọi dịch vụ, mặc định 5000 ms |
-| EBOOK_STORAGE_DIR | Kho PDF riêng, mặc định storage/ebooks; không mount static |
-| RESERVATION_TTL_SECONDS | 0: không tự hết hạn; chỉ đặt >0 khi Borrow dùng cùng chính sách |
+| JWT_PUBLIC_KEY_PATH | Public key, mặc định src/config/user-access-public.pem |
+| BORROW_TO_BOOK_KEY | Book cấp cho Borrow; chỉ kho/tra cứu sách theo allowlist |
+| ADMIN_TO_BOOK_KEY | Book cấp cho Admin; chỉ thống kê |
+| USER_SERVICE_URL / BOOK_TO_USER_KEY | Origin User và khóa do User cấp cho Book: introspection, profile khi được cấp |
+| ADMIN_SERVICE_URL / BOOK_TO_ADMIN_KEY | Origin Admin và khóa Admin cấp để lấy policy đọc thử |
+| SERVICE_TIMEOUT_MS | Timeout hữu hạn, mặc định 5000 ms |
+| EBOOK_STORAGE_DIR | Kho PDF riêng |
+| RESERVATION_TTL_SECONDS | 0: chưa tự hết hạn; chỉ đặt >0 khi Borrow đã thống nhất |
 
-User/Admin hiện chưa có URL thực tế nên các biến URL có thể để trống. API cần xác minh quyền đọc trả 503 khi thiếu cấu hình hoặc dịch vụ không trả dữ liệu hợp lệ. Dịch vụ giả lập chỉ dùng trong test, không dùng để cấp VIP lúc chạy thật.
+Các chiều gọi không dùng chung khóa. Chỉ chấp nhận X-Internal-Api-Key; header và biến khóa dùng chung cũ không còn được dùng. JWT người dùng không thay key service cho cập nhật kho. Public API không cần token; request bảo vệ sai token/phiên trả 401, thiếu quyền 403, phụ thuộc xác thực lỗi 503.
 
-Book gọi `GET /api/v1/internal/users/{id}` bằng X-Internal-Api-Key, cần `id, status, membershipTier, vipExpiredAt`. Chỉ ACTIVE được đọc. Với Ebook VIP và tài khoản FREE/VIP hết hạn, Book gọi `GET /api/v1/admin/packages/FREE`, đọc `freeEbookPreviewPercent` (hỗ trợ tên PascalCase `FreeEbookPreviewPercent`). Cấu hình 0..100; 0 cho 0 trang, còn lại MIN(totalPages, MAX(1, FLOOR(totalPages*percent/100))). Ebook FREE vẫn xác minh tài khoản nhưng không gọi chính sách Admin. Hạng trong JWT/body/tiến độ không thay thế việc kiểm tra User tại thời điểm cấp nội dung.
+User/Admin thật chưa có URL/key được bàn giao. Server thật kiểm tra cấu hình và dừng trước khi listen nếu thiếu USER_SERVICE_URL/BOOK_TO_USER_KEY; không thể hoàn tất tích hợp bằng một public key. Hai khóa Book cấp đã có trong .env, gửi riêng cho đúng Borrow/Admin. Không chia sẻ .env hoặc private key. Không cần migration CSDL cho thay đổi xác thực này.
 
-Các lời gọi nội bộ nhận X-Internal-Api-Key; header cũ X-Internal-Service-Token còn được chấp nhận. Nếu gửi cả hai thì ưu tiên header mới. Cơ chế shared secret chưa phân biệt danh tính từng service; khóa nội bộ chỉ cấp cho các bên tin cậy. Chuẩn messageCode chung của nhóm chưa được áp đặt; lỗi đọc có code nghiệp vụ EBOOK_PREVIEW_LIMIT, EBOOK_VERSION_CHANGED, READING_SESSION_CONFLICT.
-
-Tạo JWT thử local bằng `npm run token:dev -- READER`, LIBRARIAN hoặc ADMIN. Chỉ sao chép dòng token vào Swagger Authorize. Book không cung cấp đăng nhập hay nâng cấp VIP; các nghiệp vụ này thuộc User/Admin.
+Đọc [phạm vi và hợp đồng xác thực đầy đủ](docs/AUTHENTICATION.md). Book không ký token người dùng; đăng nhập qua User/Gateway. Test độc lập bằng `npm run postman:lab`, issuer RSA và introspection giả lập chỉ hoạt động trong lab. `npm run token:dev` đã được vô hiệu hóa việc ký JWT cũ.
 
 ## Danh sách 34 API
 

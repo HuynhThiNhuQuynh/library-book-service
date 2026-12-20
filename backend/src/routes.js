@@ -14,6 +14,7 @@ export function apiRouter(pool, config) {
   const stock=stockService(pool,config),ebooks=ebookService(pool,config);
   const reader=[auth.requireJwt,auth.roles('READER'),(req,res,next)=>{res.set('Cache-Control','private, no-store');next();}];
   const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:52428800,files:1,fields:1,parts:2,fieldSize:100,fieldNameSize:100}}).single('file');
+  api.use(auth.serviceIdentity);
   api.get('/internal/stats/books',auth.adminOrInternal,async(req,res)=>ok(res,await service.statistics()));
   api.get('/internal/stats/reads',auth.internal,v.validate(v.readStats,'query'),async(req,res)=>ok(res,await service.readStatistics(req.validated.query)));
   api.get('/me/reading-history',...reader,v.validate(v.pagination.strict(),'query'),async(req,res)=>res.json({success:true,...await ebooks.history(req.user.id,req.validated.query)}));

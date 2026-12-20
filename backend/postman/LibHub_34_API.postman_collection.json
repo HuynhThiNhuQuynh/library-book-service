@@ -3,7 +3,7 @@
     "_postman_id": "99a48d55-b098-4173-a817-30be708ca935",
     "name": "LibHub - 34 API full test roadmap",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Chạy đầy đủ trong npm run postman:lab. 34 API Book riêng biệt; các request LAB điều khiển service giả lập/DB tạm, không phải API sản phẩm. Chạy tuần tự 00→07, 1 iteration, environment .local. Bộ test không dùng mật khẩu PostgreSQL hay JWT thật. Không chạy nguyên collection này vào BookDB thật. Chi tiết: LO_TRINH_TEST_34_API.md."
+    "description": "Chạy đầy đủ trong npm run postman:lab. 34 API Book riêng biệt; các request LAB điều khiển service giả lập/DB tạm, không phải API sản phẩm. Chạy tuần tự 00→07, 1 iteration, environment .local. Bộ test không dùng mật khẩu PostgreSQL hay JWT thật. Không chạy nguyên collection này vào BookDB thật. Chi tiết: LO_TRINH_TEST_34_API.md. Xác thực mới: JWT RS256 + introspection; tách borrowBookKey/adminBookKey, token lab 1 giờ."
   },
   "item": [
     {
@@ -1557,7 +1557,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{borrowBookKey}}"
               },
               {
                 "key": "Content-Type",
@@ -1600,7 +1600,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{borrowBookKey}}"
               },
               {
                 "key": "Content-Type",
@@ -1643,7 +1643,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{borrowBookKey}}"
               },
               {
                 "key": "Content-Type",
@@ -1686,7 +1686,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{borrowBookKey}}"
               },
               {
                 "key": "Content-Type",
@@ -1729,7 +1729,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{borrowBookKey}}"
               },
               {
                 "key": "Content-Type",
@@ -1829,7 +1829,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{borrowBookKey}}"
               },
               {
                 "key": "Content-Type",
@@ -1915,7 +1915,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{borrowBookKey}}"
               },
               {
                 "key": "Content-Type",
@@ -2051,7 +2051,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{borrowBookKey}}"
               },
               {
                 "key": "Content-Type",
@@ -2140,7 +2140,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{borrowBookKey}}"
               },
               {
                 "key": "Content-Type",
@@ -2183,7 +2183,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{borrowBookKey}}"
               },
               {
                 "key": "Content-Type",
@@ -2226,7 +2226,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{borrowBookKey}}"
               },
               {
                 "key": "Content-Type",
@@ -2269,7 +2269,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{borrowBookKey}}"
               },
               {
                 "key": "Content-Type",
@@ -2312,7 +2312,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{borrowBookKey}}"
               },
               {
                 "key": "Content-Type",
@@ -2355,7 +2355,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{borrowBookKey}}"
               },
               {
                 "key": "Content-Type",
@@ -2423,7 +2423,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{borrowBookKey}}"
               },
               {
                 "key": "Content-Type",
@@ -2466,7 +2466,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{borrowBookKey}}"
               },
               {
                 "key": "Content-Type",
@@ -2509,7 +2509,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{borrowBookKey}}"
               },
               {
                 "key": "Content-Type",
@@ -2577,7 +2577,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{borrowBookKey}}"
               },
               {
                 "key": "Content-Type",
@@ -2663,7 +2663,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{borrowBookKey}}"
               },
               {
                 "key": "Content-Type",
@@ -3577,7 +3577,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{adminBookKey}}"
               }
             ],
             "description": "API-34\nMục tiêu: Trang bị chặn không tạo lượt đọc.\nHTTP mong đợi: 200.\nGET /internal/stats/reads"
@@ -3759,7 +3759,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{adminBookKey}}"
               }
             ],
             "description": "API-34\nMục tiêu: Chuyển trang và PUT progress vẫn chỉ 1 lượt.\nHTTP mong đợi: 200.\nGET /internal/stats/reads"
@@ -3895,7 +3895,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{adminBookKey}}"
               }
             ],
             "description": "API-34\nMục tiêu: Hai người đọc có 1 FREE và 1 VIP.\nHTTP mong đợi: 200.\nGET /internal/stats/reads"
@@ -4113,7 +4113,7 @@
           ]
         },
         {
-          "name": "109 | API-28 | JWT còn hạn nhưng tài khoản bị khóa vẫn trả 403",
+          "name": "109 | API-28 | JWT còn hạn nhưng tài khoản bị khóa vẫn trả 401",
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/books/{{bookA}}/ebook/read?page=1",
@@ -4133,7 +4133,7 @@
                 "value": "{{sessionPreview}}"
               }
             ],
-            "description": "API-28\nMục tiêu: JWT còn hạn nhưng tài khoản bị khóa vẫn trả 403.\nHTTP mong đợi: 403.\nGET /books/{id}/ebook/read"
+            "description": "API-28\nMục tiêu: JWT còn hạn nhưng tài khoản bị khóa vẫn trả 401.\nHTTP mong đợi: 401.\nGET /books/{id}/ebook/read"
           },
           "event": [
             {
@@ -4141,7 +4141,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('HTTP 403',function(){pm.response.to.have.status(403);});",
+                  "pm.test('HTTP 401',function(){pm.response.to.have.status(401);});",
                   "const b=pm.response.json();pm.test('Envelope success',function(){pm.expect(b.success).to.equal(false);});",
                   ""
                 ]
@@ -4916,7 +4916,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{adminBookKey}}"
               }
             ],
             "description": "API-33\nMục tiêu: Thống kê sách bằng khóa nội bộ.\nHTTP mong đợi: 200.\nGET /internal/stats/books"
@@ -5010,7 +5010,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{adminBookKey}}"
               }
             ],
             "description": "API-34\nMục tiêu: Thống kê sách A: 6 phiên, 2 người đọc, FREE=4 VIP=2.\nHTTP mong đợi: 200.\nGET /internal/stats/reads"
@@ -5040,7 +5040,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{adminBookKey}}"
               }
             ],
             "description": "API-34\nMục tiêu: Thống kê tuần cũng có tổng 6 lượt.\nHTTP mong đợi: 200.\nGET /internal/stats/reads"
@@ -5070,7 +5070,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{adminBookKey}}"
               }
             ],
             "description": "API-34\nMục tiêu: Khoảng thời gian rỗng vẫn có kỳ 0.\nHTTP mong đợi: 200.\nGET /internal/stats/reads"
@@ -5100,7 +5100,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{adminBookKey}}"
               }
             ],
             "description": "API-34\nMục tiêu: Thiếu khoảng thời gian trả 400.\nHTTP mong đợi: 400.\nGET /internal/stats/reads"
@@ -5281,7 +5281,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{adminBookKey}}"
               }
             ],
             "description": "API-34\nMục tiêu: Gỡ Ebook vẫn giữ đủ 6 phiên đọc.\nHTTP mong đợi: 200.\nGET /internal/stats/reads"
@@ -5437,7 +5437,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{adminBookKey}}"
               }
             ],
             "description": "API-33\nMục tiêu: Thống kê ACTIVE quay lại 10 đầu sách seed.\nHTTP mong đợi: 200.\nGET /internal/stats/books"
@@ -5467,7 +5467,7 @@
             "header": [
               {
                 "key": "X-Internal-Api-Key",
-                "value": "{{internalApiKey}}"
+                "value": "{{adminBookKey}}"
               }
             ],
             "description": "API-34\nMục tiêu: Ngừng lưu hành vẫn giữ thống kê đọc lịch sử.\nHTTP mong đợi: 200.\nGET /internal/stats/reads"

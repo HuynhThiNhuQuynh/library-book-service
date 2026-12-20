@@ -2,13 +2,15 @@ import { readConfig } from './config.js';
 import { createPool,checkDatabase } from './db.js';
 import { createApp } from './app.js';
 import {stockService} from './services/stock.js';
+import {validateSecurityConfig} from './security-config.js';
 
 const config=readConfig();
 if(!Number.isInteger(config.reservationTtlSeconds)||config.reservationTtlSeconds<0||config.reservationTtlSeconds>2147483647||!Number.isInteger(config.serviceTimeoutMs)||config.serviceTimeoutMs<1||config.serviceTimeoutMs>60000) {
   console.error('RESERVATION_TTL_SECONDS hoặc SERVICE_TIMEOUT_MS không hợp lệ.');process.exit(1);
 }
-if(!config.jwt.secret || config.jwt.secret.length<32 || config.internalToken.length<32) {
-  console.error('Chạy npm run setup để cấu hình JWT_SECRET và INTERNAL_API_KEY hoặc INTERNAL_SERVICE_TOKEN cũ (ít nhất 32 ký tự).');
+const securityErrors=validateSecurityConfig(config);
+if(securityErrors.length) {
+  console.error(securityErrors.join('\n'));
   process.exit(1);
 }
 let pool;

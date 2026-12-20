@@ -1326,10 +1326,10 @@
       "number": 109,
       "id": "API-28",
       "phase": "05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",
-      "title": "JWT còn hạn nhưng tài khoản bị khóa vẫn trả 403",
+      "title": "JWT còn hạn nhưng tài khoản bị khóa vẫn trả 401",
       "method": "GET",
       "url": "{{baseUrl}}/books/{{bookA}}/ebook/read?page=1",
-      "expectedStatus": 403,
+      "expectedStatus": 401,
       "access": "reader"
     },
     {

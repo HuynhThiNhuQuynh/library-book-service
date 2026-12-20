@@ -107,7 +107,7 @@
 106,LAB,"05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",Cho VIP user 3 hết hạn,POST,{{labUrl}}/__lab/state,200,lab,,,,
 107,API-29,"05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",VIP hết hạn: giữ vị trí 10 nhưng resumePage=2,GET,{{baseUrl}}/books/{{bookA}}/ebook/progress,200,reader,,,,
 108,LAB,"05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",Khóa tài khoản tại User Service,POST,{{labUrl}}/__lab/state,200,lab,,,,
-109,API-28,"05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",JWT còn hạn nhưng tài khoản bị khóa vẫn trả 403,GET,{{baseUrl}}/books/{{bookA}}/ebook/read?page=1,403,reader,,,,
+109,API-28,"05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",JWT còn hạn nhưng tài khoản bị khóa vẫn trả 401,GET,{{baseUrl}}/books/{{bookA}}/ebook/read?page=1,401,reader,,,,
 110,LAB,"05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",Khôi phục tài khoản FREE,POST,{{labUrl}}/__lab/state,200,lab,,,,
 111,LAB,"05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",Mô phỏng User Service không hoạt động,POST,{{labUrl}}/__lab/state,200,lab,,,,
 112,API-28,"05 - Ebook: upload, FREE/VIP, tiến độ và phiên đọc",Không xác minh được User thì trả 503,GET,{{baseUrl}}/books/{{bookA}}/ebook/read?page=1,503,reader,,,,

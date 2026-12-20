@@ -35,7 +35,7 @@ for(const [method,path,summary,access,body,query] of definitions) {
   const parameters=[...path.matchAll(/\{(\w+)\}/g)].map(([,name])=>({name,in:'path',required:true,schema:{type:'integer',minimum:1}}));
   if(query) {const definition=json(query);for(const [name,schema] of Object.entries(definition.properties)) parameters.push({name,in:'query',required:definition.required?.includes(name)||false,schema});}
   (paths[path]??={})[method]={
-    summary, tags:[path.split('/')[1]], description:`Quyền: ${access}.`,
+    summary, tags:[path.split('/')[1]], description:`Quyền: ${access}. JWT RS256 + introspection không cache; roles lấy từ User. API key giới hạn theo service và method/path.`,
     security: access==='public'?[]:access==='internal'?[{InternalApiKey:[]}]:access==='adminOrInternal'?[{BearerAuth:[]},{InternalApiKey:[]}]:[{BearerAuth:[]}],
     parameters,
     ...(body?{requestBody:{required:true,content:{'application/json':{schema:json(body)}}}}:{}),
@@ -52,5 +52,5 @@ for(const path of ['/books/reserve-stock','/books/release-stock']) {delete paths
 export const openapi={
   openapi:'3.1.0',info:{title:'LibHub Book & E-Reading Service',version:'2.0.0',description:'34 API cho thành viên 2. Cần chạy migration giữ dữ liệu trước khi khởi động với schema cũ. Không tự seed. User/Admin là API phụ thuộc, không tính vào 34 API.'},
   servers:[{url:'/api/v1'},{url:'/api'}],
-  components:{securitySchemes:{BearerAuth:{type:'http',scheme:'bearer',bearerFormat:'JWT'},InternalApiKey:{type:'apiKey',in:'header',name:'X-Internal-Api-Key'}}},paths,
+  components:{securitySchemes:{BearerAuth:{type:'http',scheme:'bearer',bearerFormat:'RS256 at+jwt',description:'User cấp JWT (kid=user-access-v1, iss=urn:library:user-service, aud=library-api). Book verify RSA Public Key và introspect phiên/roles mỗi request.'},InternalApiKey:{type:'apiKey',in:'header',name:'X-Internal-Api-Key',description:'BORROW_TO_BOOK_KEY: reserve/release/stock và GET sách. ADMIN_TO_BOOK_KEY: stats/books, stats/reads. Không dùng khóa chung hoặc header cũ.'}}},paths,
 };

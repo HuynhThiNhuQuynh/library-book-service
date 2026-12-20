@@ -12,21 +12,32 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import {stockService} from '../src/services/stock.js';
+import {testIssuer} from './auth-fixture.js';
 
-const config={nodeEnv:'test',corsOrigins:[],jwt:{secret:'isolated-test-jwt-secret-0123456789abcdef',issuer:'test-user-service',audience:'test-services'},internalToken:'isolated-test-internal-service-token-12345'};
+const issuer=testIssuer();
+const config={nodeEnv:'test',corsOrigins:[],jwt:issuer.config,internalKeys:{BORROW:'borrow-to-book-test-key-0123456789abcdef',ADMIN:'admin-to-book-test-key-0123456789abcdef'},bookToUserKey:'book-to-user-test-key-0123456789abcdef',bookToAdminKey:'book-to-admin-test-key-0123456789abcdef'};
 let db,app,staff,reader,admin,upstream,storage;
 let policy=10,userUnavailable=false,adminUnavailable=false,adminCalls=0;
 const users=new Map([[3,{status:'ACTIVE',membershipTier:'FREE',vipExpiredAt:null}],[4,{status:'ACTIVE',membershipTier:'VIP',vipExpiredAt:'2099-01-01T00:00:00Z'}]]);
-const sign=(role,extra={})=>jwt.sign({role,status:'ACTIVE',...extra},config.jwt.secret,{issuer:config.jwt.issuer,audience:config.jwt.audience,subject:role==='READER'?'3':role==='ADMIN'?'1':'2',expiresIn:'1h'});
+const sign=(role,extra={})=>{const token=issuer.sign(role);if(extra.status==='BANNED')issuer.sessions.get(token).active=false;return token;};
 const authorized=(method,url,token=staff)=>request(app)[method](url).set('Authorization',`Bearer ${token}`);
-const internal=(url,method='patch')=>request(app)[method](url).set('X-Internal-Api-Key',config.internalToken);
+const internal=(url,method='patch')=>request(app)[method](url).set('X-Internal-Api-Key',url.includes('/stats/')||url.includes('/statistics')?config.internalKeys.ADMIN:config.internalKeys.BORROW);
 const reserve=async(items,requestId=randomUUID(),userId=3)=>internal('/api/books/reserve-stock','post').send({requestId,userId,items});
 const bookVersion=async id=>Number((await db.pool.query('SELECT version FROM books WHERE id=$1',[id])).rows[0].version);
 before(async()=>{
   db=await startTestPostgres();storage=await mkdtemp(path.join(tmpdir(),'libhub-ebooks-test-'));config.ebookStorageDir=storage;
-  upstream=http.createServer((req,res)=>{
+  upstream=http.createServer(async(req,res)=>{
     res.setHeader('Content-Type','application/json');
-    if(req.headers['x-internal-api-key']!==config.internalToken){res.writeHead(401);return res.end('{}');}
+    if(req.headers['x-internal-api-key']!==(req.url.includes('/admin/')?config.bookToAdminKey:config.bookToUserKey)){res.writeHead(401);return res.end('{}');}
+    if(req.url==='/api/v1/internal/oauth2/introspect'&&req.method==='POST'){
+      assert.match(req.headers['content-type'],/^application\/x-www-form-urlencoded/);
+      let body='';for await(const chunk of req)body+=chunk;
+      const form=new URLSearchParams(body);assert.equal(form.get('token_type_hint'),'access_token');
+      if(userUnavailable){res.writeHead(503);return res.end('{}');}
+      const data=issuer.introspection(form.get('token'));
+      if(data.active&&users.get(Number(data.sub))?.status!=='ACTIVE'&&users.has(Number(data.sub)))return res.end('{"active":false}');
+      return res.end(JSON.stringify(data));
+    }
     const match=/^\/api\/v1\/internal\/users\/(\d+)$/.exec(req.url);
     if(match){const id=Number(match[1]);if(userUnavailable){res.writeHead(503);return res.end('{}');}return res.end(JSON.stringify({success:true,data:{id,...users.get(id)}}));}
     if(req.url==='/api/v1/admin/packages/FREE'){adminCalls++;if(adminUnavailable){res.writeHead(503);return res.end('{}');}return res.end(JSON.stringify({success:true,data:{membershipTier:'FREE',freeEbookPreviewPercent:policy}}));}
@@ -66,38 +77,42 @@ test('Search and filters; invalid query, IDs, JSON and pagination return JSON er
 test('Authentication: role checks, bad/expired JWT and internal-only stock',async()=>{
   await request(app).post('/api/books').send({}).expect(401);
   await authorized('post','/api/books',reader).send({}).expect(403);
-  await authorized('post','/api/books',sign('LIBRARIAN',{status:'BANNED'})).send({}).expect(403);
+  await authorized('post','/api/books',sign('LIBRARIAN',{status:'BANNED'})).send({}).expect(401);
   await authorized('post','/api/books','invalid').send({}).expect(401);
-  const expired=jwt.sign({role:'LIBRARIAN',sub:'2',exp:1},config.jwt.secret,{issuer:config.jwt.issuer,audience:config.jwt.audience});
+  const expired=jwt.sign({sub:'2',exp:1},'legacy-secret',{algorithm:'HS256'});
   await authorized('post','/api/books',expired).send({}).expect(401);
   await authorized('patch','/api/books/stock').send({}).expect(401);
   await request(app).get('/api/books/statistics').expect(401);
   await authorized('get','/api/books/statistics',reader).expect(403);
   await authorized('get','/api/books/statistics',admin).expect(200);
-  await request(app).get('/api/books/statistics').set('X-Internal-Service-Token',config.internalToken).expect(200);
+  await request(app).get('/api/books/statistics').set('X-Internal-Service-Token','legacy-token').expect(401);
 });
-test('Canonical Admin stats path and API key work without breaking legacy callers',async()=>{
+test('Canonical Admin stats path scopes service keys and rejects the legacy header',async()=>{
   const url='/api/v1/internal/stats/books';
   await request(app).get(url).expect(401);
   await request(app).get(url).set('X-Internal-Api-Key','incorrect').expect(401);
   await authorized('get',url,reader).expect(403);
   await authorized('get',url,admin).expect(200);
-  const stats=await request(app).get(url).set('X-Internal-Api-Key',config.internalToken).expect(200);
+  const stats=await request(app).get(url).set('X-Internal-Api-Key',config.internalKeys.ADMIN).expect(200);
   assert.equal(stats.body.success,true);
   assert.equal(stats.body.data.totalTitles,10);
   assert.equal(stats.body.data.availableCopies+stats.body.data.borrowedCopies,stats.body.data.totalCopies);
-  const legacy=await request(app).get('/api/books/statistics').set('X-Internal-Service-Token',config.internalToken).expect(200);
+  const legacy=await request(app).get('/api/books/statistics').set('X-Internal-Api-Key',config.internalKeys.ADMIN).expect(200);
   assert.deepEqual(stats.body.data,legacy.body.data);
-  await request(app).get(url).set('X-Internal-Api-Key','incorrect').set('X-Internal-Service-Token',config.internalToken).expect(401);
+  await request(app).get(url).set('X-Internal-Api-Key','incorrect').set('X-Internal-Service-Token','legacy').expect(401);
+  await request(app).get(url).set('X-Internal-Api-Key',config.internalKeys.BORROW).expect(403);
+  await request(app).patch('/api/books/stock').set('X-Internal-Api-Key',config.internalKeys.ADMIN).send({}).expect(403);
+  await request(app).post('/api/books').set('X-Internal-Api-Key',config.internalKeys.BORROW).send({}).expect(403);
   const held=await reserve([{bookId:1,quantity:1,version:await bookVersion(1)}]);assert.equal(held.status,200);
   const stock={referenceId:91001,transactionType:'BORROW',reservationId:held.body.data.reservationId,items:[{bookId:1,quantity:1}]};
   await internal('/api/books/stock').send(stock).expect(200);
   const {reservationId,...returned}=stock;
   await internal('/api/books/stock').send({...returned,transactionType:'RETURN'}).expect(200);
 });
-test('Internal API key configuration prefers the agreed name with legacy fallback',()=>{
-  assert.equal(readConfig({INTERNAL_API_KEY:'new-key',INTERNAL_SERVICE_TOKEN:'old-key'}).internalToken,'new-key');
-  assert.equal(readConfig({INTERNAL_SERVICE_TOKEN:'old-key'}).internalToken,'old-key');
+test('Directional key configuration has no shared-key fallback',()=>{
+  const c=readConfig({INTERNAL_API_KEY:'old',INTERNAL_SERVICE_TOKEN:'old'});
+  assert.deepEqual(c.internalKeys,{BORROW:'',ADMIN:''});assert.equal(c.bookToUserKey,'');assert.equal(c.bookToAdminKey,'');
+  assert.deepEqual(readConfig({BORROW_TO_BOOK_KEY:'borrow',ADMIN_TO_BOOK_KEY:'admin'}).internalKeys,{BORROW:'borrow',ADMIN:'admin'});
 });
 test('All 12 catalog endpoints: create, update, list, duplicate, restricted delete and delete',async()=>{
   const records=[['categories',{name:'Test category',description:'description'}],['authors',{name:'Test author',bio:'bio'}],['publishers',{name:'Test publisher',address:'address',phoneNumber:'123',email:'test@example.com',website:'https://example.com'}]];
@@ -272,7 +287,7 @@ test('Multi-book stock is atomic, validates all versions, and preserves exact re
 
 const pdf=async count=>{const doc=await PDFDocument.create();for(let i=0;i<count;i++)doc.addPage().drawText(`Page ${i+1}`);return Buffer.from(await doc.save());};
 const binary=(res,done)=>{const chunks=[];res.on('data',c=>chunks.push(c));res.on('end',()=>done(null,Buffer.concat(chunks)));};
-const reader4=()=>jwt.sign({role:'READER',status:'ACTIVE'},config.jwt.secret,{issuer:config.jwt.issuer,audience:config.jwt.audience,subject:'4',expiresIn:'1h'});
+const reader4=()=>issuer.sign('READER',4);
 test('Ebook upload, preview enforcement, sessions, version changes, and deletion preserve history correctly',async()=>{
   const id=(await authorized('post','/api/books').send({title:'PDF integration',isbn:'PDF-INTEGRATION',categoryId:1,publisherId:1,authorIds:[1],initialQuantity:2}).expect(201)).body.data.id;
   const base=`/api/books/${id}/ebook`,original=await pdf(12);
@@ -324,7 +339,7 @@ test('Ebook upload, preview enforcement, sessions, version changes, and deletion
   await authorized('get',`${base}/read?page=1`,reader).set('X-Reading-Session-Id',randomUUID()).expect(403);policy=10;
   userUnavailable=true;try{await authorized('get',`${base}/read?page=1`,reader).set('X-Reading-Session-Id',randomUUID()).expect(503);}finally{userUnavailable=false;}
   adminUnavailable=true;try{await authorized('get',`${base}/progress`,reader).expect(503);}finally{adminUnavailable=false;}
-  users.set(3,{status:'BANNED',membershipTier:'FREE',vipExpiredAt:null});await authorized('get',`${base}/progress`,reader).expect(403);
+  users.set(3,{status:'BANNED',membershipTier:'FREE',vipExpiredAt:null});await authorized('get',`${base}/progress`,reader).expect(401);
   users.set(3,{status:'ACTIVE',membershipTier:'FREE',vipExpiredAt:null});
   const huge=Buffer.alloc(52428801);await authorized('put',base).field('accessLevel','FREE').attach('file',huge,{filename:'large.pdf',contentType:'application/pdf'}).expect(413);
 });

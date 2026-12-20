@@ -20,7 +20,7 @@ Cấu hình database qua `backend/.env` trên máy của bạn. File này không
 - API: `/api/books`, `/api/categories`, `/api/authors`, `/api/publishers`.
 - Hỗ trợ thêm base path `/api/v1`.
 
-Xem [hướng dẫn đầy đủ, payload và phân quyền](backend/README.md). User/Admin chưa có URL thực tế: để trống USER_SERVICE_URL và ADMIN_SERVICE_URL; API cần xác minh quyền đọc trả 503 cho đến khi cấu hình được hai dịch vụ. Dịch vụ giả lập chỉ có trong kiểm thử.
+Xem [hướng dẫn đầy đủ, payload và phân quyền](backend/README.md) và [hợp đồng xác thực](backend/docs/AUTHENTICATION.md). Book verify RS256 bằng public key của User, gọi introspection ở mỗi request bảo vệ và dùng roles hiện tại. Nhận USER_SERVICE_URL và BOOK_TO_USER_KEY từ User trước khi khởi động backend thật; thiếu cấu hình thì server dừng với thông báo rõ ràng. Khóa Borrow/Admin gọi vào Book tách riêng theo phạm vi. Test độc lập bằng npm run postman:lab, không cần User/Admin thật.
 
 ## Kiểm thử
 

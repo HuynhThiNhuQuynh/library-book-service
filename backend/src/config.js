@@ -1,7 +1,13 @@
 import 'dotenv/config';
 import path from 'node:path';
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+
+const backendRoot=fileURLToPath(new URL('../',import.meta.url));
 
 export function readConfig(env = process.env) {
+  const publicKeyPath=path.resolve(backendRoot,env.JWT_PUBLIC_KEY_PATH||'src/config/user-access-public.pem');
+  let publicKey='';try{publicKey=readFileSync(publicKeyPath,'utf8');}catch{/* Startup validates this; DB tooling remains usable. */}
   return {
     nodeEnv: env.NODE_ENV || 'development',
     host: env.HOST || '127.0.0.1',
@@ -13,11 +19,10 @@ export function readConfig(env = process.env) {
       ssl: env.DB_SSL === 'true' ? { rejectUnauthorized: true } : false,
       max: 10, connectionTimeoutMillis: 5000, statement_timeout: 10000,
     },
-    jwt: { secret: env.JWT_SECRET || '', issuer: env.JWT_ISSUER || 'library-user-service', audience: env.JWT_AUDIENCE || 'library-services' },
-    internalToken: env.INTERNAL_API_KEY || env.INTERNAL_SERVICE_TOKEN || '',
+    jwt: {publicKey,publicKeyPath,issuer:env.JWT_ISSUER||'urn:library:user-service',audience:env.JWT_AUDIENCE||'library-api',kid:env.JWT_KEY_ID||'user-access-v1'},
+    internalKeys:{BORROW:env.BORROW_TO_BOOK_KEY||'',ADMIN:env.ADMIN_TO_BOOK_KEY||''},
     userServiceUrl:env.USER_SERVICE_URL || '',adminServiceUrl:env.ADMIN_SERVICE_URL || '',
-    userServiceKey:env.USER_SERVICE_API_KEY || env.INTERNAL_API_KEY || env.INTERNAL_SERVICE_TOKEN || '',
-    adminServiceKey:env.ADMIN_SERVICE_API_KEY || env.INTERNAL_API_KEY || env.INTERNAL_SERVICE_TOKEN || '',
+    bookToUserKey:env.BOOK_TO_USER_KEY||'',bookToAdminKey:env.BOOK_TO_ADMIN_KEY||'',
     serviceTimeoutMs:Number(env.SERVICE_TIMEOUT_MS || 5000),
     ebookStorageDir:path.resolve(env.EBOOK_STORAGE_DIR || 'storage/ebooks'),
     reservationTtlSeconds:Number(env.RESERVATION_TTL_SECONDS || 0),

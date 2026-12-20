@@ -15,14 +15,14 @@ export function entitlements(config) {
     return body.data;
   }
   return async(userId,ebook)=>{
-    const user=await get(config.userServiceUrl,`/api/v1/internal/users/${userId}`,config.userServiceKey||config.internalToken);
+    const user=await get(config.userServiceUrl,`/api/v1/internal/users/${userId}`,config.bookToUserKey);
     if(Number(user.id)!==userId||!['ACTIVE','BANNED','DELETED'].includes(user.status)||typeof user.membershipTier!=='string')throw new ApiError(503,'User Service trả dữ liệu không hợp lệ.');
     if(user.status!=='ACTIVE')throw new ApiError(403,'Tài khoản không hoạt động.');
     const expiry=Date.parse(user.vipExpiredAt);
     if(user.membershipTier==='VIP'&&!Number.isFinite(expiry))throw new ApiError(503,'Thiếu hạn VIP hợp lệ.');
     const tier=user.membershipTier==='VIP'&&expiry>Date.now()?'VIP':'FREE';
     if(ebook.accesslevel==='FREE'||tier==='VIP')return {tier,previewPages:ebook.totalpages};
-    const policy=await get(config.adminServiceUrl,'/api/v1/admin/packages/FREE',config.adminServiceKey||config.internalToken);
+    const policy=await get(config.adminServiceUrl,'/api/v1/admin/packages/FREE',config.bookToAdminKey);
     const percent=policy.freeEbookPreviewPercent??policy.FreeEbookPreviewPercent;
     if(typeof percent!=='number'||!Number.isFinite(percent)||percent<0||percent>100)throw new ApiError(503,'Cấu hình đọc thử không hợp lệ.');
     return {tier,previewPages:percent===0?0:Math.min(ebook.totalpages,Math.max(1,Math.floor(ebook.totalpages*percent/100)))};

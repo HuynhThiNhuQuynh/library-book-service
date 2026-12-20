@@ -15,7 +15,7 @@
     "db:migrate": "node scripts/migrate.js",
     "postman:lab": "node scripts/postman-lab.js",
     "postman:stop": "node scripts/postman-stop.js",
-    "test": "node --test --test-concurrency=1 test/api.test.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js",
     "token:dev": "node scripts/dev-token.js"
   },
   "dependencies": {

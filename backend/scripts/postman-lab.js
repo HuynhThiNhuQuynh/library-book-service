@@ -2,13 +2,13 @@ import http from 'node:http';
 import {randomBytes,randomUUID} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
-import {mkdir,mkdtemp,writeFile,rm} from 'node:fs/promises';
+import {mkdir,mkdtemp,writeFile,rm,access} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import jwt from 'jsonwebtoken';
 import {PDFDocument} from 'pdf-lib';
 import {startTestPostgres} from '../test/postgres-helper.js';
 import {createApp} from '../src/app.js';
 import {stockService} from '../src/services/stock.js';
+import {testIssuer} from '../test/auth-fixture.js';
 
 // This executable never reads .env database settings: startTestPostgres creates
 // its own cluster, seeds it and removes only that verified temporary directory.
@@ -16,9 +16,10 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const postman=path.join(root,'postman');
 const apiPort=Number(process.env.POSTMAN_API_PORT||3102),mockPort=Number(process.env.POSTMAN_MOCK_PORT||3101);
 if(![apiPort,mockPort].every(n=>Number.isInteger(n)&&n>1024&&n<=65535)||apiPort===mockPort)throw Error('Invalid lab ports');
-const key=randomBytes(32).toString('hex'),labKey=randomBytes(32).toString('hex');
-const config={nodeEnv:'test',corsOrigins:[],internalToken:key,userServiceKey:key,adminServiceKey:key,serviceTimeoutMs:2000,
-  reservationTtlSeconds:0,jwt:{secret:randomBytes(48).toString('hex'),issuer:'libhub-postman-lab',audience:'libhub-postman-tests'},
+const borrowKey=randomBytes(32).toString('hex'),adminKey=randomBytes(32).toString('hex'),userKey=randomBytes(32).toString('hex'),policyKey=randomBytes(32).toString('hex'),labKey=randomBytes(32).toString('hex');
+const issuer=testIssuer();
+const config={nodeEnv:'test',corsOrigins:[],internalKeys:{BORROW:borrowKey,ADMIN:adminKey},bookToUserKey:userKey,bookToAdminKey:policyKey,serviceTimeoutMs:2000,
+  reservationTtlSeconds:0,jwt:issuer.config,
   userServiceUrl:`http://127.0.0.1:${mockPort}`,adminServiceUrl:`http://127.0.0.1:${mockPort}`};
 let db,mocks,server,storage,stopping=false;
 let state={};
@@ -75,7 +76,16 @@ try{
         }
         return send(404,{success:false});
       }
-      if(req.headers['x-internal-api-key']!==key)return send(401,{success:false});
+      if(req.headers['x-internal-api-key']!==(req.url.includes('/admin/')?policyKey:userKey))return send(401,{success:false});
+      if(req.url==='/api/v1/internal/oauth2/introspect'&&req.method==='POST'){
+        if(state.userUnavailable)return send(503,{success:false});
+        if(!req.headers['content-type']?.startsWith('application/x-www-form-urlencoded'))return send(400,{active:false});
+        let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>20000)return send(413,{active:false});}
+        const form=new URLSearchParams(raw);if(form.get('token_type_hint')!=='access_token')return send(400,{active:false});
+        const data=issuer.introspection(form.get('token'));
+        if(data.active&&data.sub==='3'&&state.readerStatus!=='ACTIVE')return send(200,{active:false});
+        return send(200,data);
+      }
       const match=/^\/api\/v1\/internal\/users\/(\d+)$/.exec(req.url);
       if(match){
         if(state.userUnavailable)return send(503,{success:false});
@@ -90,14 +100,16 @@ try{
   server=createApp({pool:db.pool,config}).listen(apiPort,'127.0.0.1');await listen(server);
   await mkdir(path.join(postman,'.local'),{recursive:true});await mkdir(path.join(postman,'files'),{recursive:true});
   for(const pages of [20,6]){
+    const destination=path.join(postman,'files',`LibHub_${pages}_pages.pdf`);
+    try{await access(destination);continue;}catch(e){if(e.code!=='ENOENT')throw e;}
     const pdf=await PDFDocument.create();for(let i=0;i<pages;i++)pdf.addPage().drawText(`LibHub Postman test - Page ${i+1} of ${pages}`);
-    await writeFile(path.join(postman,'files',`LibHub_${pages}_pages.pdf`),await pdf.save());
+    await writeFile(destination,await pdf.save());
   }
   await writeFile(path.join(postman,'files','invalid.pdf'),'This is intentionally not a PDF.');
   await writeFile(path.join(postman,'files','too-large.pdf'),Buffer.alloc(52428801));
-  const sign=(role,id)=>jwt.sign({role,status:'ACTIVE'},config.jwt.secret,{issuer:config.jwt.issuer,audience:config.jwt.audience,subject:String(id),expiresIn:'4h'});
+  const sign=(role,id)=>issuer.sign(role,id);
   const values={serverUrl:`http://127.0.0.1:${apiPort}`,baseUrl:`http://127.0.0.1:${apiPort}/api/v1`,labUrl:`http://127.0.0.1:${mockPort}`,
-    internalApiKey:key,labKey,adminToken:sign('ADMIN',1),librarianToken:sign('LIBRARIAN',2),readerToken:sign('READER',3),vipToken:sign('READER',4)};
+    borrowBookKey:borrowKey,adminBookKey:adminKey,labKey,adminToken:sign('ADMIN',1),librarianToken:sign('LIBRARIAN',2),readerToken:sign('READER',3),vipToken:sign('READER',4)};
   const environment={id:randomUUID(),name:'LibHub - isolated Postman lab',values:Object.entries(values).map(([key,value])=>({key,value,type:/Token|Key/.test(key)?'secret':'default',enabled:true})),_postman_variable_scope:'environment'};
   const target=path.join(postman,'.local','LibHub.local.postman_environment.json');
   await writeFile(target,JSON.stringify(environment,null,2),{mode:0o600});
@@ -105,6 +117,6 @@ try{
   console.log(`Import environment: ${target}`);
   console.log(`Postman working directory: ${postman}`);
   console.log('Import collection: postman/LibHub_34_API.postman_collection.json');
-  console.log('Tokens expire in 4 hours. Keep this terminal open. Run npm run postman:stop from another terminal for graceful cleanup.');
+  console.log('RS256 tokens expire in 1 hour; roles come from mock introspection. Keep this terminal open. Run npm run postman:stop from another terminal for graceful cleanup.');
   for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>stop().then(()=>process.exit(0)).catch(()=>process.exit(1)));
 }catch(e){console.error('Postman lab failed:',e.code||e.name);await stop();process.exitCode=1;}

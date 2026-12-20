@@ -58,7 +58,8 @@ Các PDF chỉ chứa nội dung thử do bộ test sinh. too-large.pdf là dữ
 | adminToken | JWT role ADMIN, user 1 |
 | readerToken | JWT role READER, user 3; hạng thực tế được mock thay đổi trong bài test |
 | vipToken | JWT cũng role READER, user 4; User mock xác nhận VIP còn hạn |
-| internalApiKey | Header X-Internal-Api-Key của các API liên dịch vụ |
+| borrowBookKey | X-Internal-Api-Key cho reserve/release/stock, Book cấp cho Borrow |
+| adminBookKey | X-Internal-Api-Key cho stats/books, stats/reads, Book cấp cho Admin |
 | labKey | Header X-Lab-Key chỉ cho request LAB |
 | runId, referenceId | Request đầu tự tạo để tránh trùng khi chạy lại |
 | bookA, bookB, reviewId, reservationId | Tự lưu từ response; không tự nhập ID đoán trước |
@@ -66,7 +67,7 @@ Các PDF chỉ chứa nội dung thử do bộ test sinh. too-large.pdf là dữ
 | sessionFree, sessionVip và các session khác | UUID giữ nguyên trong một phiên, đổi khi mở phiên mới hoặc thay file |
 | from, to | Tự đặt quanh thời điểm chạy, dùng ISO 8601 có Z |
 
-Không có endpoint đăng nhập trong Book Service. Lab tự tạo token hợp lệ trong 4 giờ; không cần mật khẩu PostgreSQL để import environment. Sau khi dừng/khởi động lại lab, phải **import lại environment mới** vì khóa và DB tạm đã đổi. Không nhập JWT_SECRET vào Postman.
+Không có endpoint đăng nhập trong Book Service. Lab giả lập User để tạo token RS256 hợp lệ trong 1 giờ và introspection roles ở mỗi request; không cần mật khẩu PostgreSQL để import environment. Sau khi dừng/khởi động lại lab, phải **import lại environment mới** vì khóa và DB tạm đã đổi. Không nhập JWT_SECRET vào Postman.
 
 Request đã có sẵn Authorization/header đúng loại. VIP là hạng hội viên từ User Service, không phải role VIP. API thống kê reads yêu cầu khóa nội bộ; JWT ADMIN một mình không thay thế khóa ở API này. Riêng stats/books nhận ADMIN JWT hoặc khóa nội bộ.
 
@@ -125,7 +126,7 @@ Gửi 5 sao → public có 1 review, average=5. Thủ thư ẩn → public có 0
 3. Đọc trang 1/2 cùng sessionFree: response là application/pdf, chỉ một trang, no-store; vẫn chỉ 1 lượt. PUT progress không tạo lượt. Lưu trang 2 rồi GET progress phải current=max=resume=2.
 4. User 4 VIP được trang 20. Dùng sessionFree của user 3 cho user 4 →409. Lúc này có 2 lượt, 2 độc giả, FREE=1 và VIP=1.
 5. LAB nâng user 3 lên VIP, mở UUID mới đọc trang 10. Sau đó cho VIP hết hạn: vị trí lịch sử vẫn 10 nhưng resumePage bị giới hạn về 2.
-6. Khóa user tại User mock dù JWT còn hạn →403. User không hoạt động →503. Admin lỗi khi cần policy →503. Đổi Ebook sang FREE thì vẫn đọc toàn bộ khi Admin lỗi, vì vẫn xác minh User nhưng không cần policy Admin.
+6. Khóa user tại User mock dù JWT còn hạn →401 do introspection active=false. User không hoạt động →503. Admin lỗi khi cần policy →503. Đổi Ebook sang FREE thì vẫn đọc toàn bộ khi Admin lỗi, vì vẫn xác minh User nhưng không cần policy Admin.
 7. Admin preview=0%: resumePage=null, không cấp cả trang 1. Preview=50%: FREE đọc được đến trang 10/20.
 8. Thay PDF 6 trang: FileVersion=2, needsRestart=true. PUT tiến độ version=1 →409 EBOOK_VERSION_CHANGED; UUID phiên bản cũ →409. Dùng UUID mới đọc trang 2, maxPageRead đặt lại 2, preview=3, needsRestart=false.
 
@@ -258,7 +259,9 @@ Một lần test đạt khi:
 
 ## 9 Kiểm thử lại trên backend thật cổng 3002
 
-Chỉ chuyển sang bước này khi có User/Admin thật và cấu hình URL/key đúng trong .env. Không dùng nguyên environment lab cho backend thật vì JWT/key của lab là ngẫu nhiên riêng. Tạo environment mới với serverUrl=http://127.0.0.1:3002 và baseUrl=http://127.0.0.1:3002/api/v1; lấy token development bằng npm run token:dev -- ADMIN, LIBRARIAN, READER hoặc đăng nhập qua User Service thật.
+Chỉ chuyển sang bước này khi có User/Admin thật và cấu hình URL/key đúng trong .env. Không dùng nguyên environment lab cho backend thật vì JWT/key của lab là ngẫu nhiên riêng. Tạo environment mới với serverUrl=http://127.0.0.1:3002 và baseUrl=http://127.0.0.1:3002/api/v1; lấy access token RS256 bằng đăng nhập qua User/Gateway thật; Book không còn tự ký token development.
+
+Cơ chế xác thực mới: JWT không chứa role; Book lấy roles hiện tại qua POST introspection dạng form. Trường hợp tài khoản/phiên bị thu hồi trả 401 active=false, không phải 403 thiếu role. Các khóa service tách theo chiều gọi, không có fallback khóa chung.
 
 Các request LAB không tồn tại trong backend sản phẩm. Không chạy cả collection 147 request vào cổng 3002; dùng bảng 34 API và CSV để chọn các request nghiệp vụ cần kiểm thử thủ công, tự tạo dữ liệu/ID của môi trường thật. Không giả định các ID seed lab cũng đúng ở môi trường nhóm. Nhánh VIP/banned/upstream outage cần thành viên User/Admin tạo trạng thái test tương ứng thay cho LAB helpers. Phần trả lỗi 503 khi thiếu phụ thuộc có thể kiểm tra trước, nhưng chưa thay thế nhánh đọc thành công.
 
