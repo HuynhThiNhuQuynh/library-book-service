@@ -106,7 +106,23 @@ GET ebook/read?page=N yêu cầu JWT READER và UUID X-Reading-Session-Id. Chỉ
 
 Trang thành công ghi phiên duy nhất và upsert tiến độ trong transaction. PUT tiến độ không tạo lượt. File đổi đánh dấu needsRestart; lần đọc/lưu hợp lệ của bản mới đặt lại vị trí và maxPageRead. VIP hết hạn không xóa lịch sử nhưng resumePage bị giới hạn quyền hiện tại; không có trang được phép thì null. Gỡ Ebook xóa tiến độ và SET NULL EbookFileId của phiên cũ, vẫn giữ Books và tổng lượt đọc.
 
-stats/reads yêu cầu from/to ISO 8601 có múi giờ, granularity hour|day|week|month, tùy chọn bookId. Khoảng [from,to); bucket Asia/Ho_Chi_Minh, tuần bắt đầu thứ Hai. Trả đủ kỳ rỗng, FREE+VIP=totalReads, uniqueReaders distinct toàn khoảng. Tối đa 10000 kỳ một request. Lượt đọc là phiên được backend cấp nội dung, không phải số trang hoặc chứng minh đã đọc hết.
+## Dữ liệu Dashboard cho Admin
+
+Admin gửi `X-Internal-Api-Key` với giá trị `ADMIN_TO_BOOK_KEY` cho cả hai API và đọc các trường dưới `data` khi `success=true`. Riêng thống kê kho cũng cho phép JWT có vai trò ADMIN do User xác nhận.
+
+- `GET /api/v1/internal/stats/books` trả `totalTitles`, `totalCopies`, `availableCopies`, `borrowedCopies`, `byCategory: [{category, count}]` cùng các chỉ số giữ chỗ và Ebook. Mỗi đầu sách ACTIVE thuộc đúng một thể loại chính, nên tổng các `count` bằng `totalTitles`. Kho trống trả `byCategory: []`. Số bản có thể giữ mới là `availableToBorrowCopies = availableCopies - reservedCopies`.
+- `GET /api/v1/internal/stats/reads` yêu cầu `from`, `to` theo ISO 8601 có múi giờ và `granularity` (hour, day, week hoặc month). Có thể lọc theo `bookId`. Mọi chỉ số dùng cùng khoảng `[from, to)`. Kỳ tính theo `Asia/Ho_Chi_Minh`, tuần bắt đầu thứ Hai, kỳ rỗng trả 0.
+
+Mỗi phiên được tính một lần khi Book cấp trang đầu tiên thành công. Hạng thẻ được ghi tại thời điểm đó. Gỡ Ebook hoặc ngừng lưu hành sách vẫn giữ số liệu lịch sử.
+
+| Trường trong data của stats/reads | Ý nghĩa |
+| --- | --- |
+| `total` | Tổng phiên, bằng `byMemberTier.FREE + byMemberTier.VIP` |
+| `byMemberTier` | Số phiên của từng hạng FREE và VIP trong toàn khoảng |
+| `series[].start`, `free`, `vip` | Thời điểm đầu kỳ và số phiên của hai hạng trong kỳ |
+| `uniqueReaders` | Số độc giả khác nhau trong toàn khoảng |
+
+Để tương thích với client cũ, `totalReads` vẫn bằng `total`. Từng kỳ giữ `bucketStart`, `freeReads`, `vipReads` tương ứng với `start`, `free`, `vip` và `totalReads` bằng tổng của kỳ.
 
 ## Kiểm thử
 
@@ -114,6 +130,6 @@ stats/reads yêu cầu from/to ISO 8601 có múi giờ, granularity hour|day|wee
 
 ## Lộ trình Postman đủ 34 API
 
-Chạy `npm run postman:lab`, đợi LAB READY rồi import collection trong `postman/` và environment tự sinh trong `postman/.local/`. Lab chạy backend thật tại cổng 3102 với PostgreSQL tạm riêng, User/Admin giả lập tại 3101; không dùng BookDB thật hoặc mật khẩu trong .env. Collection có 147 request với 362 assertion bao phủ 34 API và các ca lỗi/rollback/retry.
+Chạy `npm run postman:lab`, đợi LAB READY rồi import collection trong `postman/` và environment tự sinh trong `postman/.local/`. Lab chạy backend thật tại cổng 3102 với PostgreSQL tạm riêng, User/Admin giả lập tại 3101; không dùng BookDB thật hoặc mật khẩu trong .env. Collection có 147 request với 366 assertion bao phủ 34 API và các ca lỗi/rollback/retry.
 
 Xem [lộ trình đầy đủ](postman/LO_TRINH_TEST_34_API.md), [collection](postman/LibHub_34_API.postman_collection.json) và [bảng ghi kết quả](postman/Test_Case_34_API.csv). Đặt Postman working directory vào backend/postman để đọc các PDF mẫu. Chạy lần lượt folder 00–07, 1 iteration; không chạy nguyên collection lab vào cổng 3002. Token/key lab là riêng và phải import lại environment sau mỗi lần khởi động lab. Dừng từ terminal khác bằng `npm run postman:stop` để dọn database/file tạm.

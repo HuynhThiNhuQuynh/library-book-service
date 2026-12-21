@@ -135,12 +135,19 @@ export function bookService(pool) {
       });
     },
     async statistics() {
-      return (await pool.query(`SELECT count(*)::int AS "totalTitles",count(*)::int AS "totalPhysicalTitles",COALESCE(sum(totalquantity),0)::float8 AS "totalCopies",
+      return (await pool.query(`WITH active_books AS (
+        SELECT id,categoryid,totalquantity,availablequantity,reservedquantity FROM books WHERE status='ACTIVE'
+      ), category_counts AS (
+        SELECT c.name AS category,count(*)::int AS count
+        FROM active_books b JOIN categories c ON c.id=b.categoryid GROUP BY c.name
+      )
+        SELECT count(*)::int AS "totalTitles",count(*)::int AS "totalPhysicalTitles",COALESCE(sum(totalquantity),0)::float8 AS "totalCopies",
         COALESCE(sum(availablequantity),0)::float8 AS "availableCopies",COALESCE(sum(reservedquantity),0)::float8 AS "reservedCopies",
         COALESCE(sum(availablequantity-reservedquantity),0)::float8 AS "availableToBorrowCopies",COALESCE(sum(totalquantity-availablequantity),0)::float8 AS "borrowedCopies",
-        (SELECT count(*)::int FROM ebookfiles e JOIN books b ON b.id=e.bookid WHERE b.status='ACTIVE') AS "totalEbooks",
-        (SELECT count(*)::int FROM readingprogress p JOIN ebookfiles e ON e.id=p.ebookfileid JOIN books b ON b.id=e.bookid WHERE b.status='ACTIVE') AS "readerEbookPairs"
-        FROM books WHERE status = 'ACTIVE'`)).rows[0];
+        (SELECT count(*)::int FROM ebookfiles e JOIN active_books b ON b.id=e.bookid) AS "totalEbooks",
+        (SELECT count(*)::int FROM readingprogress p JOIN ebookfiles e ON e.id=p.ebookfileid JOIN active_books b ON b.id=e.bookid) AS "readerEbookPairs",
+        (SELECT COALESCE(json_agg(cc ORDER BY cc.category),'[]') FROM category_counts cc) AS "byCategory"
+        FROM active_books`)).rows[0];
     },
     async logs(id, q) {
       await requireBook(pool,id);
@@ -194,11 +201,17 @@ export function bookService(pool) {
       ), buckets AS (
         SELECT generate_series(date_trunc($3,$1::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh'),
         date_trunc($3,($2::timestamptz-interval '1 microsecond') AT TIME ZONE 'Asia/Ho_Chi_Minh'),$5::interval) AS bucket
-      ) SELECT (SELECT count(*)::int FROM sessions) AS "totalReads",(SELECT count(DISTINCT userid)::int FROM sessions) AS "uniqueReaders",
-      COALESCE(json_agg(json_build_object('bucketStart',b.bucket AT TIME ZONE 'Asia/Ho_Chi_Minh','freeReads',COALESCE(a.free,0),
-      'vipReads',COALESCE(a.vip,0),'totalReads',COALESCE(a.total,0)) ORDER BY b.bucket),'[]') AS series
+      ) SELECT (SELECT count(DISTINCT userid)::int FROM sessions) AS "uniqueReaders",
+      json_build_object('FREE',COALESCE(sum(a.free),0),'VIP',COALESCE(sum(a.vip),0)) AS "byMemberTier",
+      COALESCE(json_agg(json_build_object('start',b.bucket AT TIME ZONE 'Asia/Ho_Chi_Minh','free',COALESCE(a.free,0),
+      'vip',COALESCE(a.vip,0),'totalReads',COALESCE(a.total,0)) ORDER BY b.bucket),'[]') AS series
       FROM buckets b LEFT JOIN aggregates a USING(bucket)`,[q.from,q.to,q.granularity,q.bookId??null,step])).rows[0];
-      return {from:q.from,to:q.to,granularity:q.granularity,timezone:'Asia/Ho_Chi_Minh',...result};
+      const {byMemberTier,uniqueReaders,series}=result;
+      const total=byMemberTier.FREE+byMemberTier.VIP;
+      // Older Book clients still consume the *Reads and bucketStart aliases.
+      return {from:q.from,to:q.to,granularity:q.granularity,timezone:'Asia/Ho_Chi_Minh',
+        total,byMemberTier,uniqueReaders,totalReads:total,
+        series:series.map(point=>({...point,bucketStart:point.start,freeReads:point.free,vipReads:point.vip}))};
     },
   };
 }

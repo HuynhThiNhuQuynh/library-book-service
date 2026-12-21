@@ -42,6 +42,28 @@ for(const [method,path,summary,access,body,query] of definitions) {
     responses:Object.fromEntries([...(method==='post' && !path.endsWith('/reviews') && !path.endsWith('/restock')?[201]:[200]),400,401,403,404,409,500].map(status=>[status,{description:status<300?'Thành công: { success: true, data, message?, pagination? }':'Lỗi: { success: false, message, errors? }'}])),
   };
 }
+const count=z.int().nonnegative();
+const timestamp=z.iso.datetime({offset:true});
+const statsResponse=(description,data)=>({
+  description,
+  content:{'application/json':{schema:z.toJSONSchema(z.object({success:z.literal(true),data}))}},
+});
+paths['/internal/stats/books'].get.responses[200]=statsResponse(
+  'Kho đang lưu hành. byCategory đếm đầu sách ACTIVE theo thể loại chính, không đếm số bản. Kho trống trả [].',
+  z.object({
+    totalTitles:count,totalPhysicalTitles:count,totalCopies:count,availableCopies:count,borrowedCopies:count,
+    reservedCopies:count,availableToBorrowCopies:count,totalEbooks:count,readerEbookPairs:count,
+    byCategory:z.array(z.object({category:z.string(),count})),
+  }),
+);
+paths['/internal/stats/reads'].get.responses[200]=statsResponse(
+  'Phiên đọc trong [from, to), lọc theo bookId nếu có. Hạng thẻ tại thời điểm đọc. Kỳ rỗng trả 0. Các trường *Reads và bucketStart được giữ cho client cũ.',
+  z.object({
+    from:timestamp,to:timestamp,granularity:v.readStats.shape.granularity,timezone:z.literal('Asia/Ho_Chi_Minh'),
+    total:count,byMemberTier:z.object({FREE:count,VIP:count}),uniqueReaders:count,totalReads:count,
+    series:z.array(z.object({start:timestamp,free:count,vip:count,bucketStart:timestamp,freeReads:count,vipReads:count,totalReads:count})),
+  }),
+);
 const ebookPut=paths['/books/{id}/ebook'].put;
 ebookPut.requestBody.content['multipart/form-data']={schema:{type:'object',additionalProperties:false,required:['file','accessLevel'],properties:{file:{type:'string',format:'binary',description:'PDF không mã hóa, tối đa 50 MiB; backend xác định số trang.'},accessLevel:{type:'string',enum:['FREE','VIP']}}}};
 ebookPut.responses[201]={description:'Tạo Ebook lần đầu.'};ebookPut.responses[413]={description:'File vượt 50 MiB.'};

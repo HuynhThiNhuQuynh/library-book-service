@@ -1,14 +1,14 @@
 {
-  "testedAt": "21:13:45 20/12/2026",
+  "testedAt": "19:10:52 21/12/2026",
   "timezone": "Asia/Ho_Chi_Minh",
   "uniqueBookApis": 34,
   "requests": 147,
-  "assertions": 362,
+  "assertions": 366,
   "failedRequests": 0,
   "failedAssertions": 0,
   "failures": 0,
   "mode": "isolated PostgreSQL + real Book backend + local User/Admin mocks",
   "liveBookDBModified": false,
   "authentication": "RS256 access JWT + uncached form introspection + directional method/path API keys",
-  "backendTestsPassed": 21
+  "backendTestsPassed": 23
 }

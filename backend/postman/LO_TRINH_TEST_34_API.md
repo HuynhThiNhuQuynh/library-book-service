@@ -1,6 +1,6 @@
 # Lộ trình kiểm thử 34 API LibHub bằng Postman
 
-Mục tiêu là kiểm tra đủ 34 API Book Service theo đúng backend hiện tại, gồm luồng thành công, phân quyền, dữ liệu sai, retry, rollback kho, FREE/VIP và thống kê. Collection có **147 request, 362 assertion**, không phải 147 API khác nhau. Các request LAB chỉ điều khiển môi trường thử, không tính vào 34 API sản phẩm.
+Mục tiêu là kiểm tra đủ 34 API Book Service theo đúng backend hiện tại, gồm luồng thành công, phân quyền, dữ liệu sai, retry, rollback kho, FREE/VIP và thống kê. Collection có **147 request, 366 assertion**, không phải 147 API khác nhau. Các request LAB chỉ điều khiển môi trường thử, không tính vào 34 API sản phẩm.
 
 ## 1 Chuẩn bị môi trường chạy được toàn bộ luồng
 
@@ -134,7 +134,9 @@ Postman có thể hiển thị dữ liệu PDF trong Body hoặc lưu response �
 
 ### Giai đoạn 06 Thống kê và gỡ Ebook
 
-stats/books phải có đủ 9 chỉ số. totalPhysicalTitles=totalTitles; availableToBorrowCopies=availableCopies-reservedCopies. stats/reads lọc Book A, khoảng [from,to), bucket Asia/Ho_Chi_Minh.
+Với `stats/books`, kiểm tra 9 chỉ số kho và Ebook cùng `byCategory`. Mỗi phần tử có `category` và `count`. Tổng số đầu sách ACTIVE của các thể loại phải bằng `totalTitles` và `totalPhysicalTitles`. Số bản có thể giữ mới bằng `availableCopies - reservedCopies`.
+
+Với `stats/reads`, lọc Book A theo khoảng `[from,to)` và múi giờ `Asia/Ho_Chi_Minh`. Admin phải nhận `total=6`, `byMemberTier.FREE=4`, `byMemberTier.VIP=2`. Kiểm tra mỗi phần tử `series` có `start`, `free`, `vip` khớp với `bucketStart`, `freeReads`, `vipReads`. Kỳ trống vẫn có hai số 0.
 
 Sau luồng định sẵn, Book A có **6 phiên, 2 người đọc, FREE=4, VIP=2**. Chuyển trang, retry cùng UUID, PUT progress và request bị chặn không cộng lượt. Hạng lưu trên session là ảnh chụp lúc bắt đầu; nâng/hết VIP sau đó không đổi các session cũ.
 
@@ -246,7 +248,7 @@ Tham khảo [Newman options](https://learning.postman.com/docs/collections/using
 
 ## 8 Cách ghi nhận kết quả và tiêu chí đạt
 
-Dùng Test_Case_34_API.csv để ghi HTTP thực tế, PASS/FAIL và tên ảnh chứng minh. Bộ test đã được chạy bằng Newman: **147 request, 362 assertion, 0 thất bại**. File verification-summary.json lưu kết quả tóm tắt không kèm token. .local/newman-run.json là báo cáo chi tiết local, có thể chứa header/token; không dùng nó làm file chia sẻ mặc định.
+Dùng Test_Case_34_API.csv để ghi HTTP thực tế, PASS/FAIL và tên ảnh chứng minh. Bộ test đã được chạy bằng Newman: **147 request, 366 assertion, 0 thất bại**. File verification-summary.json lưu kết quả tóm tắt không kèm token. .local/newman-run.json là báo cáo chi tiết local, có thể chứa header/token; không dùng nó làm file chia sẻ mặc định.
 
 Một lần test đạt khi:
 

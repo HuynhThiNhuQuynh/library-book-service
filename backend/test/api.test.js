@@ -12,6 +12,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import {stockService} from '../src/services/stock.js';
+import {bookService} from '../src/services/books.js';
 import {testIssuer} from './auth-fixture.js';
 
 const issuer=testIssuer();
@@ -53,7 +54,11 @@ test('Health, Swagger and both API prefixes work with seeded PostgreSQL',async()
   await request(app).get('/health').expect(200);
   const docs=await request(app).get('/openapi.json').expect(200);
   assert.equal(Object.values(docs.body.paths).reduce((n,p)=>n+Object.keys(p).length,0),34);
-  assert.ok(docs.body.paths['/internal/stats/books']);
+  const statsSchema=name=>docs.body.paths['/internal/stats/'+name].get.responses[200].content['application/json'].schema.properties.data;
+  assert.deepEqual(statsSchema('books').properties.byCategory.items.required,['category','count']);
+  assert.ok(statsSchema('reads').required.includes('total'));
+  assert.deepEqual(statsSchema('reads').properties.byMemberTier.required,['FREE','VIP']);
+  for(const field of ['start','free','vip'])assert.ok(statsSchema('reads').properties.series.items.required.includes(field));
   assert.equal(docs.body.paths['/books/statistics'],undefined);
   assert.equal(docs.body.components.securitySchemes.InternalApiKey.name,'X-Internal-Api-Key');
   await request(app).get('/docs/').expect(200);
@@ -96,6 +101,10 @@ test('Canonical Admin stats path scopes service keys and rejects the legacy head
   const stats=await request(app).get(url).set('X-Internal-Api-Key',config.internalKeys.ADMIN).expect(200);
   assert.equal(stats.body.success,true);
   assert.equal(stats.body.data.totalTitles,10);
+  assert.deepEqual(Object.fromEntries(stats.body.data.byCategory.map(c=>[c.category,c.count])),{
+    'Công nghệ thông tin':4,'Văn học - Tiểu thuyết':4,'Kinh tế & Quản trị':2,
+  });
+  assert.equal(stats.body.data.byCategory.reduce((sum,c)=>sum+c.count,0),stats.body.data.totalTitles);
   assert.equal(stats.body.data.availableCopies+stats.body.data.borrowedCopies,stats.body.data.totalCopies);
   const legacy=await request(app).get('/api/books/statistics').set('X-Internal-Api-Key',config.internalKeys.ADMIN).expect(200);
   assert.deepEqual(stats.body.data,legacy.body.data);
@@ -342,6 +351,52 @@ test('Ebook upload, preview enforcement, sessions, version changes, and deletion
   users.set(3,{status:'BANNED',membershipTier:'FREE',vipExpiredAt:null});await authorized('get',`${base}/progress`,reader).expect(401);
   users.set(3,{status:'ACTIVE',membershipTier:'FREE',vipExpiredAt:null});
   const huge=Buffer.alloc(52428801);await authorized('put',base).field('accessLevel','FREE').attach('file',huge,{filename:'large.pdf',contentType:'application/pdf'}).expect(413);
+});
+
+test('Admin catalog counts exclude discontinued titles without removing reading history',async()=>{
+  const client=await db.pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query("UPDATE books SET status='DISCONTINUED' WHERE id<>1");
+    const service=bookService(client);
+    const single=await service.statistics();
+    assert.equal(single.totalTitles,1);
+    assert.deepEqual(single.byCategory,[{category:'Công nghệ thông tin',count:1}]);
+    await client.query("UPDATE books SET status='DISCONTINUED' WHERE id=1");
+    const empty=await service.statistics();
+    assert.equal(empty.totalTitles,0);
+    assert.deepEqual(empty.byCategory,[]);
+    const history=await service.readStatistics({from:'2026-12-01T00:00:00Z',to:'2026-12-05T00:00:00Z',granularity:'day',bookId:1});
+    assert.equal(history.total,3);
+  } finally {
+    await client.query('ROLLBACK');
+    client.release();
+  }
+});
+
+test('Admin reads use the same [from,to) and book filters for totals, tiers and series',async()=>{
+  const url='/api/v1/internal/stats/reads';
+  const query={from:'2026-12-02T02:00:00Z',to:'2026-12-03T02:00:00Z'};
+  for(const granularity of ['hour','day','week','month']){
+    const {body:{data}}=await internal(url,'get').query({...query,granularity}).expect(200);
+    assert.equal(data.total,3);
+    assert.deepEqual(data.byMemberTier,{FREE:2,VIP:1});
+    assert.equal(data.total,data.totalReads);
+    assert.equal(data.series.reduce((n,b)=>n+b.free,0),data.byMemberTier.FREE);
+    assert.equal(data.series.reduce((n,b)=>n+b.vip,0),data.byMemberTier.VIP);
+    for(const b of data.series){
+      assert.ok(Number.isFinite(Date.parse(b.start)));
+      assert.deepEqual([b.start,b.free,b.vip,b.free+b.vip],[b.bucketStart,b.freeReads,b.vipReads,b.totalReads]);
+    }
+    if(granularity==='day')assert.equal(Date.parse(data.series[0].start),Date.parse('2026-12-02T00:00:00+07:00'));
+  }
+  const scoped=await internal(url,'get').query({...query,granularity:'day',bookId:1}).expect(200);
+  assert.equal(scoped.body.data.total,2);
+  assert.deepEqual(scoped.body.data.byMemberTier,{FREE:1,VIP:1});
+  const empty=await internal(url,'get').query({...query,granularity:'day',bookId:4}).expect(200);
+  assert.equal(empty.body.data.total,0);
+  assert.deepEqual(empty.body.data.byMemberTier,{FREE:0,VIP:0});
+  assert.deepEqual(empty.body.data.series.map(b=>[b.free,b.vip]),[[0,0],[0,0]]);
 });
 
 test('Ebook filters, moderation, and read statistics return correct scoped and empty buckets',async()=>{

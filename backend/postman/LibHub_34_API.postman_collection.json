@@ -4929,6 +4929,11 @@
                 "exec": [
                   "pm.test('HTTP 200',function(){pm.response.to.have.status(200);});",
                   "const b=pm.response.json();pm.test('Envelope success',function(){pm.expect(b.success).to.equal(true);});",
+                  "pm.test('Admin nhận số đầu sách ACTIVE theo thể loại',function(){",
+                  "  const groups=b.data.byCategory;pm.expect(groups).to.be.an('array');",
+                  "  groups.forEach(x=>{pm.expect(x.category).to.be.a('string');pm.expect(x.count).to.be.above(0);});",
+                  "  pm.expect(groups.reduce((n,x)=>n+x.count,0)).to.equal(b.data.totalTitles);",
+                  "});",
                   "pm.test('Kiểm tra kết quả nghiệp vụ',function(){for(const key of ['totalTitles','totalCopies','availableCopies','reservedCopies','availableToBorrowCopies','borrowedCopies','totalPhysicalTitles','totalEbooks','readerEbookPairs'])pm.expect(b.data).to.have.property(key);pm.expect(b.data.totalPhysicalTitles).to.equal(b.data.totalTitles);});"
                 ]
               }
@@ -5023,6 +5028,13 @@
                 "exec": [
                   "pm.test('HTTP 200',function(){pm.response.to.have.status(200);});",
                   "const b=pm.response.json();pm.test('Envelope success',function(){pm.expect(b.success).to.equal(true);});",
+                  "pm.test('Admin nhận tổng phiên theo hạng thẻ',function(){pm.expect(b.data.total).to.equal(6);pm.expect(b.data.byMemberTier).to.deep.equal({FREE:4,VIP:2});});",
+                  "pm.test('Các kỳ khớp định dạng Admin và client cũ',function(){",
+                  "  for(const p of b.data.series){",
+                  "    pm.expect(Number.isFinite(Date.parse(p.start))).to.equal(true);",
+                  "    pm.expect([p.start,p.free,p.vip,p.free+p.vip]).to.deep.equal([p.bucketStart,p.freeReads,p.vipReads,p.totalReads]);",
+                  "  }",
+                  "});",
                   "pm.test('Kiểm tra kết quả nghiệp vụ',function(){pm.expect(b.data.totalReads).to.equal(6);pm.expect(b.data.uniqueReaders).to.equal(2);pm.expect(b.data.timezone).to.equal('Asia/Ho_Chi_Minh');pm.expect(b.data.series.reduce((n,x)=>n+x.freeReads,0)).to.equal(4);pm.expect(b.data.series.reduce((n,x)=>n+x.vipReads,0)).to.equal(2);});"
                 ]
               }
@@ -5083,6 +5095,7 @@
                 "exec": [
                   "pm.test('HTTP 200',function(){pm.response.to.have.status(200);});",
                   "const b=pm.response.json();pm.test('Envelope success',function(){pm.expect(b.success).to.equal(true);});",
+                  "pm.test('Kỳ trống vẫn đủ trường cho Admin',function(){pm.expect(b.data.total).to.equal(0);pm.expect(b.data.byMemberTier).to.deep.equal({FREE:0,VIP:0});pm.expect(b.data.series.every(x=>x.free===0&&x.vip===0)).to.equal(true);});",
                   "pm.test('Kiểm tra kết quả nghiệp vụ',function(){pm.expect(b.data.totalReads).to.equal(0);pm.expect(b.data.series).to.have.lengthOf(3);pm.expect(b.data.series.every(x=>x.totalReads===0)).to.equal(true);});"
                 ]
               }
